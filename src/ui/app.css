@@ -56,3 +56,7 @@ label.block input, label.block select { display: block; width: 100%; margin-top:
 .rest-label { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
 .rest-time { flex: 1; font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .rest button { background: #fff3; color: #fff; border: 0; border-radius: 10px; padding: 10px; }
+.ex-list { margin: 8px 0; padding-left: 18px; color: #d6dbe1; font-size: 14px; line-height: 1.6; }
+.picker { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { border: 1px solid var(--line); color: var(--text); }
+.chip.active { border-color: var(--accent); color: var(--accent); }
