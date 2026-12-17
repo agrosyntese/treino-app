@@ -48,11 +48,11 @@ test('I2: saving the same week\'s check-in twice recalibrates only once', async 
   expect((await repo.load()).profile.cardioWeeklyKcalTarget).toBe(2033);
 });
 
-test('I6: a session with no sets can be discarded', async () => {
+test('I6: a session with no sets is cancelled without asking', async () => {
   const { name, repo } = await seeded();
   render(<App dbName={name} today="2026-12-17" />);
   fireEvent.click(await screen.findByRole('button', { name: 'Começar' }));
-  fireEvent.click(await screen.findByRole('button', { name: 'Descartar treino' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Cancelar treino' }));
   await screen.findByRole('button', { name: 'Começar' });
   expect((await repo.load()).sessions).toEqual([]);
 });

@@ -97,6 +97,15 @@ export function Session({ repo, session: initial, workout, history, onFinish, on
 
   const saveCardio = (c: CardioLog) => save({ ...session, cardio: c });
 
+  /** Throws the workout away (nothing is kept). Asks first when something was already logged. */
+  const cancel = async () => {
+    const n = session.sets.length;
+    const lost = n === 1 ? 'A série anotada será apagada.' : n > 1 ? `As ${n} séries anotadas serão apagadas.` : session.cardio ? 'O cardio anotado será apagado.' : '';
+    if (lost && !window.confirm(`Cancelar este treino? ${lost}`)) return;
+    await repo.deleteSession(session.id);
+    onDiscard?.();
+  };
+
   const finish = async () => {
     const missing = totalSets - doneSets;
     if (missing > 0 && !window.confirm(`Ainda faltam ${missing} séries. Finalizar o treino mesmo assim?`)) return;
@@ -177,18 +186,7 @@ export function Session({ repo, session: initial, workout, history, onFinish, on
       {rest && <RestTimer key={rest.key} seconds={rest.seconds} onDone={() => setRest(null)} />}
 
       <button type="button" class="primary wide" onClick={finish}>Finalizar treino</button>
-      {session.sets.length === 0 && !session.cardio && (
-        <button
-          type="button"
-          class="link"
-          onClick={async () => {
-            await repo.deleteSession(session.id);
-            onDiscard?.();
-          }}
-        >
-          Descartar treino
-        </button>
-      )}
+      <button type="button" class="link danger" onClick={cancel}>Cancelar treino</button>
     </div>
   );
 }

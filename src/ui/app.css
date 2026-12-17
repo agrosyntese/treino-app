@@ -87,3 +87,5 @@ label.block input, label.block select { display: block; width: 100%; margin-top:
 .edit-grid2 { display: grid; grid-template-columns: 1fr 1.6fr; gap: 6px; margin-top: 6px; }
 .mini { background: #222831; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; font-size: 13px; }
 .hist-row { display: grid; grid-template-columns: 48px 1fr auto; gap: 2px 8px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.link.danger { color: #ff6b6b; display: block; margin: 12px auto 0; }
+.mini.danger { color: #ff6b6b; border-color: #5a2a2a; justify-self: end; }

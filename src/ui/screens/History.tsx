@@ -46,6 +46,18 @@ export function History({ ctx }: { ctx: Ctx }) {
               <span class="muted">{clock(secs)}</span>
               <span>{formatNumber(sessionTonnage(s))} kg</span>
               <span class="muted">{formatNumber(lo)}–{formatNumber(hi)} kcal</span>
+              <button
+                type="button"
+                class="mini danger"
+                aria-label={`Apagar treino ${s.workoutId} de ${ddmm(s.date)}`}
+                onClick={async () => {
+                  if (!window.confirm(`Apagar o treino ${s.workoutId} de ${ddmm(s.date)}? Isso não pode ser desfeito.`)) return;
+                  await ctx.repo.deleteSession(s.id);
+                  await ctx.reload();
+                }}
+              >
+                Apagar
+              </button>
             </div>
           );
         })}
