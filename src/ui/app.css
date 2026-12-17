@@ -60,3 +60,6 @@ label.block input, label.block select { display: block; width: 100%; margin-top:
 .picker { display: flex; gap: 6px; flex-wrap: wrap; }
 .chip { border: 1px solid var(--line); color: var(--text); }
 .chip.active { border-color: var(--accent); color: var(--accent); }
+.reminders { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.reminder { text-align: left; background: #2a2414; color: var(--warn); border: 1px solid #4a3d1a; border-radius: 10px; padding: 8px 12px; font-size: 13px; }
+.file-btn { display: block; text-align: center; cursor: pointer; }

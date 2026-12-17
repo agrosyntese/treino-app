@@ -2,12 +2,15 @@ import { useEffect, useState } from 'preact/hooks';
 import { localDate } from '../domain/dates';
 import { openRepo, type AppData, type Repo } from '../storage/db';
 import type { Ctx } from './ctx';
+import { dueReminders, REMINDER_TEXT, type Reminder } from './reminders';
 import { Settings } from './screens/Settings';
 import { Today } from './screens/Today';
 import './app.css';
 
 export const TABS = ['Hoje', 'Secagem', 'Corpo', 'Histórico', 'Ajustes'] as const;
 export type Tab = (typeof TABS)[number];
+
+const REMINDER_TAB: Record<Reminder, Tab> = { checkin: 'Secagem', measurements: 'Corpo', backup: 'Ajustes' };
 
 export function App({ dbName, today }: { dbName?: string; today?: string }) {
   const [tab, setTab] = useState<Tab>('Hoje');
@@ -29,6 +32,13 @@ export function App({ dbName, today }: { dbName?: string; today?: string }) {
   return (
     <div class="app">
       <main class="content">
+        {ctx && ctx.data.meta.onboarded && (
+          <div class="reminders">
+            {dueReminders(ctx.data, ctx.today()).map((r) => (
+              <button key={r} type="button" class="reminder" onClick={() => setTab(REMINDER_TAB[r])}>{REMINDER_TEXT[r]} →</button>
+            ))}
+          </div>
+        )}
         {!ctx ? (
           <p class="muted">Carregando…</p>
         ) : tab === 'Hoje' ? (

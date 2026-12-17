@@ -57,6 +57,14 @@ export function Session({ repo, session: initial, workout, history, onFinish, ca
   };
 
   const logged = (exId: string, i: number) => session.sets.find((x) => x.exerciseId === exId && x.setIndex === i);
+  /** Weight of the closest earlier confirmed set of this exercise in this session (undefined if none). */
+  const carriedWeight = (exId: string, i: number): number | null | undefined => {
+    for (let j = i - 1; j >= 0; j--) {
+      const s = logged(exId, j);
+      if (s) return s.weightKg;
+    }
+    return undefined;
+  };
 
   const confirmSet = async (exIndex: number, setIndex: number, v: SetValues) => {
     primeAudio();
@@ -123,17 +131,21 @@ export function Session({ repo, session: initial, workout, history, onFinish, ca
             {ex.protocol && <p class="protocol">{ex.protocol}</p>}
             {last && <p class="muted">{last}</p>}
             {sug.reason !== 'bodyweight' && <p class={`hint ${sug.reason}`}>{sug.message}</p>}
-            {Array.from({ length: ex.sets }, (_, i) => (
+            {Array.from({ length: ex.sets }, (_, i) => {
+              const prevWeight = carriedWeight(ex.id, i);
+              const defaultWeight = prevWeight !== undefined ? prevWeight : sug.weightKg;
+              return (
               <SetRow
-                key={`${ex.id}-${i}`}
+                key={`${ex.id}-${i}-${logged(ex.id, i) ? 'done' : toInput(defaultWeight)}`}
                 ex={ex}
                 setIndex={i}
-                defaultWeight={sug.weightKg}
+                defaultWeight={defaultWeight}
                 defaultReps={sug.targetReps ?? ex.repMin}
                 logged={logged(ex.id, i)}
                 onConfirm={(v) => confirmSet(exIndex, i, v)}
               />
-            ))}
+              );
+            })}
             {hasExtras(ex) && lastSetLogged && (
               <div class="extras">
                 {(lastSetLogged.extras ?? []).map((x, i) => (

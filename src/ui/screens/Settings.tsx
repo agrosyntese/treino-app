@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { weekStart } from '../../domain/dates';
 import { parseDecimal } from '../../domain/numbers';
 import type { Profile, ShapeGoal } from '../../domain/types';
+import { BackupCard } from '../components/BackupCard';
 import { latestWeight, type Ctx } from '../ctx';
 import { toInput } from './sessionLogic';
 
@@ -63,6 +64,7 @@ export function Settings({ ctx }: { ctx: Ctx }) {
     <div>
       <h1>Ajustes</h1>
       <ProfileForm ctx={ctx} />
+      <BackupCard ctx={ctx} />
     </div>
   );
 }

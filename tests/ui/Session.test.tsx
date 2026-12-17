@@ -69,3 +69,13 @@ test('session clock formats elapsed seconds', () => {
   expect(clock(65)).toBe('01:05');
   expect(clock(3725)).toBe('1:02:05');
 });
+
+test('after confirming a set, the next unconfirmed sets repeat its weight', async () => {
+  await setup([]);
+  fireEvent.input(screen.getByLabelText('Peso Desenvolvimento Militar (Barra) série 1'), { target: { value: '40' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Confirmar Desenvolvimento Militar (Barra) série 1' }));
+  await waitFor(() =>
+    expect((screen.getByLabelText('Peso Desenvolvimento Militar (Barra) série 2') as HTMLInputElement).value).toBe('40'),
+  );
+  expect((screen.getByLabelText('Peso Desenvolvimento Militar (Barra) série 3') as HTMLInputElement).value).toBe('40');
+});

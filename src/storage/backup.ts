@@ -1,0 +1,55 @@
+import { localDate } from '../domain/dates';
+import type { AppData, Repo } from './db';
+
+export interface BackupFile { filename: string; json: string; }
+export type ParseResult = { ok: true; data: AppData } | { ok: false; error: string };
+
+const INVALID = 'Arquivo inválido: não é um backup do app.';
+
+export function serializeBackup(d: AppData, now: Date): BackupFile {
+  return { filename: `treino-backup-${localDate(now)}.json`, json: JSON.stringify(d) };
+}
+
+export function parseBackup(json: string): ParseResult {
+  let x: unknown;
+  try {
+    x = JSON.parse(json);
+  } catch {
+    return { ok: false, error: INVALID };
+  }
+  const o = x as Partial<AppData> | null;
+  if (!o || typeof o !== 'object') return { ok: false, error: INVALID };
+  if (o.version !== 1) return { ok: false, error: 'Backup de uma versão diferente do app.' };
+  const arrays = ['workouts', 'sessions', 'checkins', 'measurements', 'suggestions'] as const;
+  if (!o.profile || typeof o.profile !== 'object' || !o.meta || typeof o.meta !== 'object' || arrays.some((k) => !Array.isArray(o[k]))) {
+    return { ok: false, error: 'Backup incompleto: faltam dados.' };
+  }
+  return { ok: true, data: o as AppData };
+}
+
+/** Validates first; only replaces the data when the file is valid. */
+export async function restoreBackup(repo: Repo, json: string): Promise<ParseResult> {
+  const r = parseBackup(json);
+  if (r.ok) await repo.replaceAll(r.data);
+  return r;
+}
+
+/** Android: share sheet (Drive, WhatsApp…); fallback: download. */
+export async function shareOrDownload(file: BackupFile): Promise<void> {
+  const blob = new Blob([file.json], { type: 'application/json' });
+  const f = new File([blob], file.filename, { type: 'application/json' });
+  if (navigator.canShare?.({ files: [f] })) {
+    try {
+      await navigator.share({ files: [f], title: 'Backup do treino' });
+      return;
+    } catch (e) {
+      if ((e as DOMException).name === 'AbortError') throw e;
+    }
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = file.filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
