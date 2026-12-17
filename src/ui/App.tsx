@@ -3,6 +3,7 @@ import { localDate } from '../domain/dates';
 import { openRepo, type AppData, type Repo } from '../storage/db';
 import type { Ctx } from './ctx';
 import { dueReminders, REMINDER_TEXT, type Reminder } from './reminders';
+import { Body } from './screens/Body';
 import { Cut } from './screens/Cut';
 import { Settings } from './screens/Settings';
 import { Today } from './screens/Today';
@@ -46,6 +47,8 @@ export function App({ dbName, today }: { dbName?: string; today?: string }) {
           <Today ctx={ctx} />
         ) : tab === 'Secagem' ? (
           <Cut ctx={ctx} />
+        ) : tab === 'Corpo' ? (
+          <Body ctx={ctx} />
         ) : tab === 'Ajustes' ? (
           <Settings ctx={ctx} />
         ) : (
