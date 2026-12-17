@@ -166,11 +166,11 @@
   - `export const MAX_WORKOUTS = 6`.
   - `export function workoutLetter(workouts: WorkoutTemplate[], id: WorkoutId): string | null`: 'A'… by position, `null` if the id is missing.
   - `export function sessionLabel(s: Session, workouts: WorkoutTemplate[]): string`: "B · Pull", taken from the snapshot, else the current letter and name, else `Treino ${s.workoutId}`.
-  - `export function daysInRow(p: Profile): number`: `p.trainDaysInRow ?? 3`.
+  - `export function trainDaysInRow(p: Profile): number`: `p.trainDaysInRow ?? 3`.
   - `BackupFile.version: 2`; `parseBackup` accepts versions 1 and 2. Validation requires 1–6 workouts with unique non-empty string ids.
 
 - [ ] **Step 1: Write the failing tests.**
-  - `a v1 database loads with defaults`: write a v1-shaped profile (no `trainDaysInRow`) and a session without a snapshot straight into the store → `daysInRow(profile) === 3`, `sessionLabel(session, SEED_WORKOUTS) === 'A · Push'`. (Review Focus 1)
+  - `a v1 database loads with defaults`: write a v1-shaped profile (no `trainDaysInRow`) and a session without a snapshot straight into the store → `trainDaysInRow(profile) === 3`, `sessionLabel(session, SEED_WORKOUTS) === 'A · Push'`. (Review Focus 1)
   - `a v1 backup file still imports`: the current fixture with `version: 1` → `ok: true`.
   - `a backup with 7 workouts or duplicate ids is refused`.
   - `serializeBackup writes version 2`.
@@ -198,7 +198,7 @@
   - `planTrainingDays(sessions, from, to, daysInRow = 3): string[]`.
   - `avgLiftingKcalPerDay(sessions, today, weightKg, daysInRow = 3)`: the default with no history becomes `(trainingDaysPerWeek(d) / 7) * liftingKcal(w, 60)`.
   - `cardioForToday(sessions, weeklyTargetKcal, today, weightKg, daysInRow = 3)`: the per-session cap uses `trainingDaysPerWeek(d)` instead of 5.25.
-  - `CutInputs` is unchanged; the cut functions read `daysInRow(i.profile)`.
+  - `CutInputs` is unchanged; the cut functions read `trainDaysInRow(i.profile)`.
 
 - [ ] **Step 1: Write the failing tests:**
   - `order follows the list`: workouts `[B, A, C]`, last done B → A.
@@ -209,7 +209,7 @@
   - `cardio cap with daysInRow 7`: cap = 1.5 × 1848 / 7 = 396 kcal → corrida km = `kmForKcal('corrida', 396, 88)`.
   - Existing tests keep passing with the default 3.
 - [ ] **Step 2: Run** `npx vitest run tests/domain`. Expected: FAIL on the new tests.
-- [ ] **Step 3: Implement**, then pass `daysInRow(profile)` and `data.workouts` from `Today`, `cutView` and `Session` (cardio hint).
+- [ ] **Step 3: Implement**, then pass `trainDaysInRow(profile)` and `data.workouts` from `Today`, `cutView` and `Session` (cardio hint).
 - [ ] **Step 4: Run** `npm test && npm run typecheck`. Expected: pass.
 - [ ] **Step 5: Commit** `domain: sequence by list order, days in a row`.
 
@@ -221,7 +221,7 @@
 - Test: `tests/ui/MyWorkouts.test.tsx`
 
 **Interfaces:**
-- Consumes: `workoutLetter`, `sessionLabel`, `MAX_WORKOUTS`, `daysInRow` (Task 5), `nextWorkout` (Task 6).
+- Consumes: `workoutLetter`, `sessionLabel`, `MAX_WORKOUTS`, `trainDaysInRow` (Task 5), `nextWorkout` (Task 6).
 - Produces:
   - Ajustes shows a "Meus treinos" card list: a `{letter}` badge, the name, `{n} exercícios · {s} séries`, and buttons `Abrir treino {letter}`, `Subir treino {letter}`, `Descer treino {letter}`, `Apagar treino {letter}`.
   - Below the list: `+ Novo treino ({next letter})`.
@@ -273,7 +273,7 @@
   - UI: `choosing Glúteo e posterior shows the proposal and the missing-focus notice under the selector`.
   - Update the existing suggestion tests whose numbers change with weekly targets: recompute and assert the new expected moves (ledger a ruling per changed expectation).
 - [ ] **Step 2: Run** `npx vitest run tests/domain/suggestions.test.ts tests/domain/volume.test.ts tests/ui/Suggestions.test.tsx`. Expected: FAIL.
-- [ ] **Step 3: Implement.** `refreshSuggestion` passes `daysInRow(profile)`.
+- [ ] **Step 3: Implement.** `refreshSuggestion` passes `trainDaysInRow(profile)`.
 - [ ] **Step 4: Run** `npm test && npm run typecheck && npm run build`. Expected: pass.
 - [ ] **Step 5: Browser check** at 375×812: six workout cards, 40-character workout name, goal chips wrap without overflow.
 - [ ] **Step 6: Publish** as in Task 4 Step 6. Commit message `domain: weekly sets, six shape goals`.
