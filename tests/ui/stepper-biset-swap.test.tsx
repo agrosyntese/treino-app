@@ -57,6 +57,7 @@ test('confirming after using the buttons saves the stepped values', async () => 
 
 test('timed exercises step seconds by 5', async () => {
   await sessionOf(1);
+  fireEvent.click(screen.getByRole('button', { name: 'Ir para Prancha série 1' }));
   fireEvent.click(screen.getByRole('button', { name: 'Aumentar segundos Prancha série 1' }));
   expect(val('Segundos Prancha série 1')).toBe('65');
 });

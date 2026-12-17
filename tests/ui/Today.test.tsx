@@ -38,8 +38,9 @@ test('an unfinished session shows "Continuar treino" and reopens with its saved 
   await repo.upsertSession(mkSession('B', '2026-12-17', { endedAt: undefined, sets: mkSets('b1', [[100, 6]]) }));
   render(<App dbName={name} today="2026-12-17" />);
   fireEvent.click(await screen.findByRole('button', { name: 'Continuar treino B' }));
-  const w = (await screen.findByLabelText('Peso Levantamento Terra série 1')) as HTMLInputElement;
-  expect(w.value).toBe('100');
+  const w = (await screen.findByLabelText('Peso Levantamento Terra série 2')) as HTMLInputElement;
+  expect(w.value).toBe('100'); // série 1 is already logged, the focus is on série 2
+  expect(screen.getByRole('button', { name: 'Corrigir Levantamento Terra série 1' }).textContent).toBe('1 · 100 kg × 6 ✓');
 });
 
 test('after three consecutive days it says today is a rest day', async () => {

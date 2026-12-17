@@ -1,11 +1,13 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { parseDecimal } from '../../domain/numbers';
 import { suggestLoad, type LoadSuggestion } from '../../domain/progression';
+import { focusSet, setOrder, type SetRef } from '../../domain/setOrder';
 import type { CardioLog, CardioType, ExerciseTemplate, Session as SessionT, SetLog, WorkoutTemplate } from '../../domain/types';
 import type { Repo } from '../../storage/db';
 import { CardioRow } from '../components/CardioRow';
 import { RestTimer } from '../components/RestTimer';
-import { SetRow, type SetValues } from '../components/SetRow';
+import { SetFocus, type SetValues } from '../components/SetFocus';
+import { SetLine } from '../components/SetLine';
 import { acquireWakeLock, primeAudio } from '../device';
 import { newId } from '../ctx';
 import { clock, restAfter, toInput } from './sessionLogic';
@@ -43,6 +45,10 @@ export function Session({ repo, session: initial, workout, history, onFinish, on
   const [extraOpen, setExtraOpen] = useState<string | null>(null);
   const [swapOpen, setSwapOpen] = useState<string | null>(null);
   const [swapName, setSwapName] = useState('');
+  /** set the user tapped (to correct a done set or jump ahead); cleared when a set is confirmed */
+  const [pinned, setPinned] = useState<SetRef | null>(null);
+  const focusNext = useRef(false);
+  const firstFocus = useRef(true);
   const suggestions = useMemo(
     () => Object.fromEntries(workout.exercises.map((ex) => [ex.id, suggestLoad(ex, history)])),
     [workout, history],
@@ -79,16 +85,17 @@ export function Session({ repo, session: initial, workout, history, onFinish, on
     const prev = logged(ex.id, setIndex);
     const entry: SetLog = { exerciseId: ex.id, setIndex, ...v, ...(prev?.extras ? { extras: prev.extras } : {}), doneAt: new Date().toISOString() };
     const sets = [...session.sets.filter((x) => !(x.exerciseId === ex.id && x.setIndex === setIndex)), entry];
+    // After a jump ahead the focus continues from there; after the default focus or a correction it returns to the first unfinished set.
+    const wasJump = !prev && !(focus && focus.exIndex === exIndex && focus.setIndex === setIndex && !validPinned);
+    const isDone = (r: SetRef) => sets.some((x) => x.exerciseId === workout.exercises[r.exIndex].id && x.setIndex === r.setIndex);
+    const order = setOrder(workout);
+    const at = order.findIndex((r) => r.exIndex === exIndex && r.setIndex === setIndex);
+    setPinned(wasJump ? (order.slice(at + 1).find((r) => !isDone(r)) ?? null) : null);
+    const secs = prev ? -1 : restAfter(workout, exIndex, setIndex); // a correction starts no rest
+    if (secs === 0) focusNext.current = true; // bi-set: put the cursor in the partner's first field
     await save({ ...session, sets });
-    const secs = restAfter(workout, exIndex, setIndex);
-    if (secs > 0) {
-      setRest({ key: Date.now(), seconds: secs });
-    } else {
-      setRest(null);
-      const partner = workout.exercises[exIndex + 1];
-      const target = document.getElementById(`${partner.kind === 'timed' ? 'r' : 'w'}-${partner.id}-${setIndex}`) as HTMLInputElement | null;
-      target?.focus();
-    }
+    if (secs > 0) setRest({ key: Date.now(), seconds: secs });
+    else if (secs === 0) setRest(null);
   };
 
   const addExtra = async (ex: ExerciseTemplate, weightKg: number | null, reps: number) => {
@@ -126,6 +133,31 @@ export function Session({ repo, session: initial, workout, history, onFinish, on
     if (i > 0 && workout.exercises[i - 1].pairWithNext && prev?.length === 1) prev.push({ ex, i });
     else groups.push([{ ex, i }]);
   });
+
+  /** A pinned set that no longer exists (e.g. after an exercise swap) is ignored. */
+  const validPinned = pinned && pinned.setIndex < (workout.exercises[pinned.exIndex]?.sets ?? 0) ? pinned : null;
+  const focus = validPinned ?? focusSet(workout, session.sets);
+  const focusKey = focus ? `${focus.exIndex}-${focus.setIndex}` : '';
+  useEffect(() => {
+    if (firstFocus.current) {
+      firstFocus.current = false;
+      return;
+    }
+    const exId = focus ? workout.exercises[focus.exIndex]?.id : undefined;
+    const el = focus && exId ? document.getElementById(`focus-${exId}-${focus.setIndex}`) : null;
+    if (!el) return;
+    if (focusNext.current) (el.querySelector('input') as HTMLInputElement | null)?.focus();
+    focusNext.current = false;
+    if (typeof el.scrollIntoView === 'function') el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [focusKey]);
+
+  /** Text of the confirm button; the two exercises of a bi-set hand over to each other. */
+  const confirmText = (exIndex: number, setIndex: number, pos?: 1 | 2) => {
+    if (pos === 2) return 'Concluir e descansar';
+    const partner = workout.exercises[exIndex + 1];
+    if (pos === 1 && partner && partner.sets > setIndex) return `Concluir e ir para ${partner.name}`;
+    return 'Concluir série';
+  };
 
   const swap = async (exIndex: number, ex: ExerciseTemplate) => {
     const name = swapName.trim();
@@ -173,26 +205,25 @@ export function Session({ repo, session: initial, workout, history, onFinish, on
             {ex.protocol && <p class="protocol">{ex.protocol}</p>}
             {last && <p class="muted">{last}</p>}
             {sug.reason !== 'bodyweight' && <p class={`hint ${sug.reason}`}>{sug.message}</p>}
-            <div class={ex.kind === 'timed' ? 'set-head timed' : 'set-head'} aria-hidden="true">
-              <span />
-              {ex.kind !== 'timed' && <span>{ex.kind === 'bodyweight' ? '+kg' : 'kg'}</span>}
-              <span>{ex.kind === 'timed' ? 'segundos' : 'reps'}</span>
-              <span />
-            </div>
             {Array.from({ length: ex.sets }, (_, i) => {
-              const prevWeight = carriedWeight(ex.id, i);
-              const defaultWeight = prevWeight !== undefined ? prevWeight : sug.weightKg;
-              return (
-              <SetRow
-                key={`${ex.id}-${i}-${logged(ex.id, i) ? 'done' : toInput(defaultWeight)}`}
-                ex={ex}
-                setIndex={i}
-                defaultWeight={defaultWeight}
-                defaultReps={sug.targetReps ?? ex.repMin}
-                logged={logged(ex.id, i)}
-                onConfirm={(v) => confirmSet(exIndex, i, v)}
-              />
-              );
+              const lg = logged(ex.id, i);
+              if (focus && focus.exIndex === exIndex && focus.setIndex === i) {
+                const prevWeight = carriedWeight(ex.id, i);
+                const defaultWeight = prevWeight !== undefined ? prevWeight : sug.weightKg;
+                return (
+                  <SetFocus
+                    key={`${ex.id}-${i}-${lg ? 'fix' : toInput(defaultWeight)}`}
+                    ex={ex}
+                    setIndex={i}
+                    defaultWeight={defaultWeight}
+                    defaultReps={sug.targetReps ?? ex.repMin}
+                    logged={lg}
+                    confirmText={confirmText(exIndex, i, pos)}
+                    onConfirm={(v) => confirmSet(exIndex, i, v)}
+                  />
+                );
+              }
+              return <SetLine key={`${ex.id}-${i}`} ex={ex} setIndex={i} logged={lg} onSelect={() => setPinned({ exIndex, setIndex: i })} />;
             })}
             {hasExtras(ex) && lastSetLogged && (
               <div class="extras">
@@ -218,10 +249,20 @@ export function Session({ repo, session: initial, workout, history, onFinish, on
     <div class="session">
       <header class="session-head">
         <div>
-          <div class="eyebrow">Treino {workout.id} · {workout.name}</div>
-          <div class="muted">{doneSets} de {totalSets} séries</div>
+          <div class="eyebrow">{`${workout.id} · ${workout.name}`}</div>
+          <div class="progress-text">{`${doneSets} de ${totalSets} séries`}</div>
         </div>
         <div class="clock">{clock(elapsed)}</div>
+        <div
+          class="bar session-bar"
+          role="progressbar"
+          aria-label="Progresso do treino"
+          aria-valuemin={0}
+          aria-valuemax={totalSets}
+          aria-valuenow={doneSets}
+        >
+          <div style={{ width: `${totalSets > 0 ? Math.min(100, (doneSets / totalSets) * 100) : 0}%` }} />
+        </div>
       </header>
 
       {groups.map((g) =>

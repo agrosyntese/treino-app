@@ -51,16 +51,14 @@ label.block input, label.block select { display: block; width: 100%; margin-top:
 .toast.error { background: var(--danger); color: #2a0808; }
 
 /* session */
-.session-head { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; background: var(--bg); padding: 8px 0 10px; }
+.session-head { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; background: var(--bg); padding: 8px 0 10px; }
+.session-bar { flex: 1 0 100%; margin: 0; }
+.progress-text { font-size: 20px; font-weight: 800; margin-top: 2px; }
 .clock { font-variant-numeric: tabular-nums; font-size: 22px; font-weight: 700; }
 .ex-head { display: flex; justify-content: space-between; align-items: center; }
 .ex-n { font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: 1px; }
 .video { color: var(--accent); font-size: 13px; text-decoration: none; }
-.set-row, .set-head { display: grid; grid-template-columns: 14px 1fr 1fr 42px; gap: 4px; align-items: center; }
-.set-row { margin: 8px 0; }
-.set-row.timed, .set-head.timed { grid-template-columns: 14px 1fr 42px; }
-.set-row.done input { border-color: #2f5f49; }
-.set-n { color: var(--muted); font-weight: 700; text-align: center; }
+.set-row { display: grid; grid-template-columns: 1fr 1fr 56px; gap: 8px; align-items: center; margin: 8px 0; }
 .field { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .field input { width: 100%; font-size: 18px; text-align: center; font-variant-numeric: tabular-nums; }
 .field span { color: var(--muted); font-size: 12px; }
@@ -104,13 +102,21 @@ label.block input, label.block select { display: block; width: 100%; margin-top:
 .hist-row { display: grid; grid-template-columns: 48px 1fr auto; gap: 2px 8px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
 .link.danger { color: var(--danger); display: block; margin: 12px auto 0; }
 .mini.danger { color: var(--danger); justify-self: end; }
-/* steppers */
-.set-head { margin-top: 8px; font-size: 11px; color: var(--muted); text-align: center; text-transform: uppercase; letter-spacing: 1px; }
-.stepper { display: grid; grid-template-columns: 26px 1fr 26px; gap: 2px; min-width: 0; }
-.stepper input { width: 100%; font-size: 16px; text-align: center; font-variant-numeric: tabular-nums; padding: 10px 1px; }
-.step { height: 46px; padding: 0; border: 0; border-radius: 10px; background: var(--surface2); color: var(--text); font-size: 18px; line-height: 1; }
-.step:active { background: var(--line); }
-.set-row.done .stepper input { border-color: #2f5f49; }
+/* focused set */
+.focus-card { background: var(--surface2); border: 2px solid var(--accent); border-radius: 16px; padding: 14px 12px; margin: 10px 0; }
+.focus-title { font-size: 13px; font-weight: 700; color: var(--muted); margin-bottom: 8px; }
+.fstepper { margin: 6px 0 12px; }
+.flabel { display: block; font-size: 11px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.frow { display: flex; align-items: center; gap: 8px; }
+.fbtn { flex: 0 0 56px; width: 56px; height: 56px; padding: 0; border-radius: 16px; background: var(--bg); border: 1px solid var(--line); color: var(--text); font-size: 28px; font-weight: 300; line-height: 1; }
+.fbtn:active { background: var(--line); }
+input.fval { flex: 1 1 0; width: 0; min-width: 0; padding: 0; border: 0; background: transparent; text-align: center; font-size: 34px; font-weight: 800; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; }
+.confirm-big { display: block; width: 100%; min-height: 56px; border: 0; border-radius: 14px; padding: 12px; background: var(--ok); color: #06261a; font-size: 16px; font-weight: 800; }
+.confirm-big:active { filter: brightness(0.9); }
+.set-line { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 12px 4px; font-size: 15px; font-variant-numeric: tabular-nums; }
+.set-line.done { color: var(--text); font-weight: 700; }
+.set-line.next { color: #5d6773; }
+.biset .set-line { padding-left: 2px; padding-right: 2px; }
 /* bi-set */
 .biset { border: 2px solid var(--pair); border-radius: 20px; padding: 5px; margin: 0 0 12px; background: #8b7bff14; }
 .biset-head { display: flex; gap: 8px; align-items: center; font-size: 13px; color: #cfc8ff; padding: 2px 4px 8px; }
