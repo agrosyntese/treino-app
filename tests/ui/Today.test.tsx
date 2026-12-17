@@ -61,3 +61,15 @@ test('starting a workout creates a session with the latest body weight', async (
   const s = await repo.activeSession();
   expect(s).toMatchObject({ workoutId: 'A', date: '2026-12-17', bodyWeightKg: 87.2 });
 });
+
+test('a workout suggests today\'s cardio km and shows a summary when finished', async () => {
+  const name = db();
+  const repo = await onboarded(name);
+  await repo.upsertCheckin({ weekStart: '2026-12-14', weightKg: 88, avgIntakeKcal: null });
+  render(<App dbName={name} today="2026-12-14" />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Começar' }));
+  const km = (await screen.findByLabelText('Distância km')) as HTMLInputElement;
+  expect(km.value).toBe('3,5'); // 21 km/week over 6 training days
+  fireEvent.click(screen.getByRole('button', { name: 'Finalizar treino' }));
+  expect(await screen.findByText('Resumo do treino A')).toBeTruthy();
+});
