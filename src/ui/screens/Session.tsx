@@ -7,6 +7,7 @@ import { CardioRow } from '../components/CardioRow';
 import { RestTimer } from '../components/RestTimer';
 import { SetRow, type SetValues } from '../components/SetRow';
 import { acquireWakeLock, primeAudio } from '../device';
+import { newId } from '../ctx';
 import { clock, restAfter, toInput } from './sessionLogic';
 
 interface Props {
@@ -18,6 +19,8 @@ interface Props {
   onFinish: (s: SessionT) => void;
   /** called after an empty session is discarded */
   onDiscard?: () => void;
+  /** replaces the exercise at this position in the workout (kept for next time too) */
+  onReplaceExercise?: (exIndex: number, ex: ExerciseTemplate) => Promise<void>;
   cardioSuggestKm?: (t: CardioType) => number;
   cardioHint?: string;
 }
@@ -33,11 +36,13 @@ function lastLine(s: LoadSuggestion): string | null {
   return s.last.weightKg === null ? `Última vez: ${reps}` : `Última vez: ${toInput(s.last.weightKg)} kg · ${reps}`;
 }
 
-export function Session({ repo, session: initial, workout, history, onFinish, onDiscard, cardioSuggestKm, cardioHint }: Props) {
+export function Session({ repo, session: initial, workout, history, onFinish, onDiscard, onReplaceExercise, cardioSuggestKm, cardioHint }: Props) {
   const [session, setSession] = useState(initial);
   const [rest, setRest] = useState<{ key: number; seconds: number } | null>(null);
   const [now, setNow] = useState(Date.now());
   const [extraOpen, setExtraOpen] = useState<string | null>(null);
+  const [swapOpen, setSwapOpen] = useState<string | null>(null);
+  const [swapName, setSwapName] = useState('');
   const suggestions = useMemo(
     () => Object.fromEntries(workout.exercises.map((ex) => [ex.id, suggestLoad(ex, history)])),
     [workout, history],
@@ -114,36 +119,66 @@ export function Session({ repo, session: initial, workout, history, onFinish, on
     onFinish(done);
   };
 
-  const totalSets = workout.exercises.reduce((n, e) => n + e.sets, 0);
-  const doneSets = session.sets.filter((x) => workout.exercises.some((e) => e.id === x.exerciseId && x.setIndex < e.sets)).length;
-  const elapsed = Math.max(0, Math.floor((now - new Date(session.startedAt).getTime()) / 1000));
+  /** Exercises in display order; a bi-set pair becomes one group of two. */
+  const groups: { ex: ExerciseTemplate; i: number }[][] = [];
+  workout.exercises.forEach((ex, i) => {
+    const prev = groups[groups.length - 1];
+    if (i > 0 && workout.exercises[i - 1].pairWithNext && prev?.length === 1) prev.push({ ex, i });
+    else groups.push([{ ex, i }]);
+  });
 
-  return (
-    <div class="session">
-      <header class="session-head">
-        <div>
-          <div class="eyebrow">Treino {workout.id} · {workout.name}</div>
-          <div class="muted">{doneSets} de {totalSets} séries</div>
-        </div>
-        <div class="clock">{clock(elapsed)}</div>
-      </header>
+  const swap = async (exIndex: number, ex: ExerciseTemplate) => {
+    const name = swapName.trim();
+    if (!name || !onReplaceExercise) return;
+    await onReplaceExercise(exIndex, { ...ex, id: `${ex.id.split('-')[0]}-${newId().slice(0, 8)}`, name });
+    setSwapOpen(null);
+  };
 
-      {workout.exercises.map((ex, exIndex) => {
+  const card = (ex: ExerciseTemplate, exIndex: number, pos?: 1 | 2) => {
+    const canSwap = !!onReplaceExercise && !session.sets.some((x) => x.exerciseId === ex.id);
         const sug = suggestions[ex.id];
-        const pairedFromPrev = workout.exercises[exIndex - 1]?.pairWithNext;
         const last = lastLine(sug);
         const lastSetLogged = logged(ex.id, ex.sets - 1);
         return (
-          <section key={ex.id} class={pairedFromPrev ? 'card paired' : 'card'}>
+          <section key={ex.id} class={pos ? 'card in-pair' : 'card'}>
             <div class="ex-head">
-              <span class="ex-n">{ex.pairWithNext ? 'BI-SET' : pairedFromPrev ? '↳ SEM DESCANSO' : String(exIndex + 1).padStart(2, '0')}</span>
-              <a class="video" href={videoUrl(ex.name)} target="_blank" rel="noopener noreferrer">Vídeo</a>
+              <span class="ex-n">
+                {String(exIndex + 1).padStart(2, '0')}
+                {pos && <span class="pair-badge">{pos}º do bi-set</span>}
+              </span>
+              <span class="ex-actions">
+                {canSwap && (
+                  <button type="button" class="link small" aria-label={`Trocar ${ex.name}`} onClick={() => { setSwapOpen(ex.id); setSwapName(''); }}>Trocar</button>
+                )}
+                <a class="video" href={videoUrl(ex.name)} target="_blank" rel="noopener noreferrer">Vídeo</a>
+              </span>
             </div>
             <h3>{ex.name} <span class="muted">{fmtReps(ex)}</span></h3>
+            {swapOpen === ex.id && (
+              <div class="swap">
+                <input
+                  aria-label={`Novo exercício no lugar de ${ex.name}`}
+                  placeholder="Nome do novo exercício"
+                  value={swapName}
+                  onInput={(e) => setSwapName((e.target as HTMLInputElement).value)}
+                />
+                <p class="muted">Fica no lugar dele daqui pra frente, com as mesmas séries e repetições. A carga começa do zero.</p>
+                <div class="row">
+                  <button type="button" class="primary" onClick={() => swap(exIndex, ex)}>Confirmar troca</button>
+                  <button type="button" class="secondary" onClick={() => setSwapOpen(null)}>Voltar</button>
+                </div>
+              </div>
+            )}
             {ex.technique && <p class="muted">Técnica: {ex.technique}</p>}
             {ex.protocol && <p class="protocol">{ex.protocol}</p>}
             {last && <p class="muted">{last}</p>}
             {sug.reason !== 'bodyweight' && <p class={`hint ${sug.reason}`}>{sug.message}</p>}
+            <div class={ex.kind === 'timed' ? 'set-head timed' : 'set-head'} aria-hidden="true">
+              <span />
+              {ex.kind !== 'timed' && <span>{ex.kind === 'bodyweight' ? '+kg' : 'kg'}</span>}
+              <span>{ex.kind === 'timed' ? 'segundos' : 'reps'}</span>
+              <span />
+            </div>
             {Array.from({ length: ex.sets }, (_, i) => {
               const prevWeight = carriedWeight(ex.id, i);
               const defaultWeight = prevWeight !== undefined ? prevWeight : sug.weightKg;
@@ -173,8 +208,37 @@ export function Session({ repo, session: initial, workout, history, onFinish, on
             )}
           </section>
         );
-      })}
+  };
 
+  const totalSets = workout.exercises.reduce((n, e) => n + e.sets, 0);
+  const doneSets = session.sets.filter((x) => workout.exercises.some((e) => e.id === x.exerciseId && x.setIndex < e.sets)).length;
+  const elapsed = Math.max(0, Math.floor((now - new Date(session.startedAt).getTime()) / 1000));
+
+  return (
+    <div class="session">
+      <header class="session-head">
+        <div>
+          <div class="eyebrow">Treino {workout.id} · {workout.name}</div>
+          <div class="muted">{doneSets} de {totalSets} séries</div>
+        </div>
+        <div class="clock">{clock(elapsed)}</div>
+      </header>
+
+      {groups.map((g) =>
+        g.length === 2 ? (
+          <div key={g[0].ex.id} class="biset" role="group" aria-label={`Bi-set: ${g[0].ex.name} + ${g[1].ex.name}`}>
+            <div class="biset-head">
+              <span class="biset-tag">BI-SET</span>
+              <span>Alterne: 1 série de cada, sem descanso entre elas. Descanse depois do par.</span>
+            </div>
+            {card(g[0].ex, g[0].i, 1)}
+            <div class="biset-link" aria-hidden="true">⇅ sem descanso</div>
+            {card(g[1].ex, g[1].i, 2)}
+          </div>
+        ) : (
+          card(g[0].ex, g[0].i)
+        ),
+      )}
       <CardioRow
         note={workout.cardioNote}
         logged={session.cardio}

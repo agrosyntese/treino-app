@@ -89,3 +89,33 @@ label.block input, label.block select { display: block; width: 100%; margin-top:
 .hist-row { display: grid; grid-template-columns: 48px 1fr auto; gap: 2px 8px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
 .link.danger { color: #ff6b6b; display: block; margin: 12px auto 0; }
 .mini.danger { color: #ff6b6b; border-color: #5a2a2a; justify-self: end; }
+/* steppers */
+.set-row { grid-template-columns: 18px 1fr 1fr 46px; gap: 6px; }
+.set-row.timed, .set-head.timed { grid-template-columns: 18px 1fr 46px; }
+.set-head { display: grid; grid-template-columns: 18px 1fr 1fr 46px; gap: 6px; margin-top: 8px; font-size: 11px; color: var(--muted); text-align: center; text-transform: uppercase; letter-spacing: 1px; }
+.stepper { display: grid; grid-template-columns: 30px 1fr 30px; gap: 3px; min-width: 0; }
+.stepper input { width: 100%; font-size: 17px; text-align: center; font-variant-numeric: tabular-nums; padding: 10px 2px; }
+.step { height: 46px; padding: 0; border: 1px solid var(--line); border-radius: 9px; background: #222831; color: var(--text); font-size: 20px; line-height: 1; }
+.step:active { background: var(--line); }
+.set-row.done .stepper input { border-color: #2f5f49; }
+.confirm { height: 46px; }
+/* bi-set */
+.biset { border: 2px solid #8b7bff; border-radius: 16px; padding: 8px; margin: 0 0 12px; background: #8b7bff14; }
+.biset-head { display: flex; gap: 8px; align-items: center; font-size: 13px; color: #cfc8ff; padding: 2px 4px 8px; }
+.biset-tag { background: #8b7bff; color: #fff; font-weight: 800; font-size: 11px; letter-spacing: 1px; border-radius: 999px; padding: 3px 8px; white-space: nowrap; }
+.biset .card { margin: 0; }
+.biset-link { text-align: center; color: #b3a9ff; font-size: 12px; font-weight: 700; padding: 4px 0; }
+.pair-badge { margin-left: 8px; background: #8b7bff33; color: #cfc8ff; border-radius: 999px; padding: 2px 8px; letter-spacing: 0; }
+/* swap */
+.ex-actions { display: flex; gap: 12px; align-items: center; }
+button.link.small { font-size: 13px; padding: 0; }
+.swap { background: #222831; border-radius: 10px; padding: 10px; margin: 8px 0; }
+.swap input { width: 100%; margin-bottom: 6px; }
+/* tighter set rows so "102,5" fits inside a bi-set on a 360px phone */
+.set-row, .set-head { grid-template-columns: 14px 1fr 1fr 42px; gap: 4px; }
+.set-row.timed, .set-head.timed { grid-template-columns: 14px 1fr 42px; }
+.stepper { grid-template-columns: 26px 1fr 26px; gap: 2px; }
+.stepper input { font-size: 16px; padding: 10px 1px; }
+.step { font-size: 18px; }
+.biset { padding: 5px; }
+.biset .card { padding: 12px 10px; }

@@ -21,6 +21,16 @@ export function SetRow({ ex, setIndex, defaultWeight, defaultReps, logged, onCon
   const timed = ex.kind === 'timed';
   const repsLabel = timed ? 'Segundos' : 'Reps';
 
+  const wStep = ex.incrementKg > 0 ? ex.incrementKg : 1;
+  const rStep = timed ? 5 : 1;
+  const unit = timed ? 'segundos' : 'reps';
+  /** Adds delta to a typed value; never below 0; an empty field stays empty on "−". */
+  const step = (s: string, delta: number) => {
+    if (s.trim() === '' && delta < 0) return s;
+    const next = Math.max(0, Math.round(((parseDecimal(s) ?? 0) + delta) * 100) / 100);
+    return toInput(next);
+  };
+
   const confirm = () => {
     const value = parseDecimal(r);
     const weightKg = timed ? null : parseDecimal(w);
@@ -28,10 +38,11 @@ export function SetRow({ ex, setIndex, defaultWeight, defaultReps, logged, onCon
   };
 
   return (
-    <div class={logged ? 'set-row done' : 'set-row'}>
+    <div class={`set-row${timed ? ' timed' : ''}${logged ? ' done' : ''}`}>
       <span class="set-n">{n}</span>
       {!timed && (
-        <label class="field">
+        <div class="stepper">
+          <button type="button" class="step" aria-label={`Diminuir peso ${ex.name} série ${n}`} onClick={() => setW(step(w, -wStep))}>−</button>
           <input
             id={`w-${ex.id}-${setIndex}`}
             aria-label={`Peso ${ex.name} série ${n}`}
@@ -40,10 +51,11 @@ export function SetRow({ ex, setIndex, defaultWeight, defaultReps, logged, onCon
             value={w}
             onInput={(e) => setW((e.target as HTMLInputElement).value)}
           />
-          <span>kg</span>
-        </label>
+          <button type="button" class="step" aria-label={`Aumentar peso ${ex.name} série ${n}`} onClick={() => setW(step(w, wStep))}>+</button>
+        </div>
       )}
-      <label class="field">
+      <div class="stepper">
+        <button type="button" class="step" aria-label={`Diminuir ${unit} ${ex.name} série ${n}`} onClick={() => setR(step(r, -rStep))}>−</button>
         <input
           id={`r-${ex.id}-${setIndex}`}
           aria-label={`${repsLabel} ${ex.name} série ${n}`}
@@ -52,8 +64,8 @@ export function SetRow({ ex, setIndex, defaultWeight, defaultReps, logged, onCon
           value={r}
           onInput={(e) => setR((e.target as HTMLInputElement).value)}
         />
-        <span>{timed ? 's' : 'reps'}</span>
-      </label>
+        <button type="button" class="step" aria-label={`Aumentar ${unit} ${ex.name} série ${n}`} onClick={() => setR(step(r, rStep))}>+</button>
+      </div>
       <button type="button" class="confirm" aria-label={`Confirmar ${ex.name} série ${n}`} onClick={confirm}>
         {logged ? '✓' : '○'}
       </button>

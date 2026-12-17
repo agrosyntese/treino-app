@@ -47,6 +47,12 @@ export function Today({ ctx }: { ctx: Ctx }) {
             ? 'Meta de cardio da semana já batida ✓'
             : `Meta da semana: faltam ${formatNumber(cardio.remainingKcal)} kcal em ${Math.max(1, cardio.sessionsLeft)} treino(s).`
         }
+        onReplaceExercise={async (i, ex) => {
+          await repo.saveWorkouts(
+            data.workouts.map((w) => (w.id === workout.id ? { ...w, exercises: w.exercises.map((e, j) => (j === i ? ex : e)) } : w)),
+          );
+          await ctx.reload();
+        }}
         onDiscard={async () => {
           setOpen(null);
           setActive(null);
