@@ -75,3 +75,15 @@ label.block input, label.block select { display: block; width: 100%; margin-top:
 .chart .dot { fill: var(--accent); }
 .chart .target { stroke: var(--ok); stroke-dasharray: 5 4; stroke-width: 1.5; }
 .chart .axis { fill: var(--muted); font-size: 10px; }
+.row { display: flex; gap: 8px; align-items: center; }
+.row .primary, .row .secondary { flex: 1; }
+.spacer { flex: 1; }
+.suggestion { border-color: var(--accent); }
+.edit-ex { border-top: 1px solid var(--line); padding: 10px 0; }
+.edit-ex .name { width: 100%; margin: 6px 0; font-weight: 600; }
+.edit-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.edit-grid label { font-size: 11px; color: var(--muted); display: flex; flex-direction: column; gap: 2px; }
+.edit-grid input { width: 100%; text-align: center; }
+.edit-grid2 { display: grid; grid-template-columns: 1fr 1.6fr; gap: 6px; margin-top: 6px; }
+.mini { background: #222831; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; font-size: 13px; }
+.hist-row { display: grid; grid-template-columns: 48px 1fr auto; gap: 2px 8px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }

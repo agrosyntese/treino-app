@@ -7,6 +7,7 @@ import { formatNumber, parseDecimal } from '../../domain/numbers';
 import { LineChart } from '../components/LineChart';
 import type { Ctx } from '../ctx';
 import { cutInputs } from '../cutView';
+import { refreshSuggestion } from '../suggest';
 import { toInput } from './sessionLogic';
 
 const fmtDate = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
@@ -50,6 +51,7 @@ export function Cut({ ctx }: { ctx: Ctx }) {
     } else {
       setMsgs(['Check-in salvo.']);
     }
+    await refreshSuggestion(repo);
     await ctx.reload();
   };
 

@@ -5,6 +5,7 @@ import { nextWorkout } from '../../domain/rotation';
 import { TRAINING_TIPS } from '../../domain/seed';
 import type { Session as SessionT, WorkoutId } from '../../domain/types';
 import { SessionSummary } from '../components/SessionSummary';
+import { SuggestionCard } from '../components/SuggestionCard';
 import { latestWeight, newId, type Ctx } from '../ctx';
 import { FALLBACK_WEIGHT, weeklyCardioTargetKcal } from '../cutView';
 import { Session } from './Session';
@@ -71,6 +72,7 @@ export function Today({ ctx }: { ctx: Ctx }) {
   return (
     <div>
       <h1>Hoje</h1>
+      {!active && data.suggestions.filter((x) => x.status === 'pending').map((x) => <SuggestionCard key={x.id} ctx={ctx} s={x} />)}
       {active && (
         <section class="card">
           <p class="eyebrow">Treino em andamento</p>

@@ -4,6 +4,8 @@ import { parseDecimal } from '../../domain/numbers';
 import type { Profile, ShapeGoal } from '../../domain/types';
 import { BackupCard } from '../components/BackupCard';
 import { latestWeight, type Ctx } from '../ctx';
+import { refreshSuggestion } from '../suggest';
+import { WorkoutEditor } from './WorkoutEditor';
 import { toInput } from './sessionLogic';
 
 const GOALS: Record<ShapeGoal, string> = { V: 'Shape em V (ombro/costas)', perna: 'Foco em perna', equilibrado: 'Equilibrado' };
@@ -32,6 +34,7 @@ export function ProfileForm({ ctx, onboarding }: { ctx: Ctx; onboarding?: boolea
     await ctx.repo.saveProfile(profile);
     if (onboarding && weight !== null) await ctx.repo.upsertCheckin({ weekStart: weekStart(ctx.today()), weightKg: weight, avgIntakeKcal: null });
     if (onboarding) await ctx.repo.setMeta({ onboarded: true });
+    if (!onboarding && profile.shapeGoal !== p.shapeGoal) await refreshSuggestion(ctx.repo);
     setMsg('Salvo');
     await ctx.reload();
   };
@@ -64,6 +67,7 @@ export function Settings({ ctx }: { ctx: Ctx }) {
     <div>
       <h1>Ajustes</h1>
       <ProfileForm ctx={ctx} />
+      <WorkoutEditor ctx={ctx} />
       <BackupCard ctx={ctx} />
     </div>
   );

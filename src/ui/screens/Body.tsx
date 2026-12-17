@@ -4,6 +4,7 @@ import { formatNumber, parseDecimal } from '../../domain/numbers';
 import type { Measurement } from '../../domain/types';
 import { LineChart } from '../components/LineChart';
 import type { Ctx } from '../ctx';
+import { refreshSuggestion } from '../suggest';
 
 type Field = Exclude<keyof Measurement, 'date'>;
 const FIELDS: { key: Field; label: string; help: string }[] = [
@@ -32,6 +33,7 @@ export function Body({ ctx, onSaved }: { ctx: Ctx; onSaved?: () => void }) {
     setErr('');
     await ctx.repo.addMeasurement({ date: ctx.today(), ...(parsed as Record<Field, number>) });
     setVals(Object.fromEntries(FIELDS.map((f) => [f.key, ''])) as Record<Field, string>);
+    await refreshSuggestion(ctx.repo);
     await ctx.reload();
     onSaved?.();
   };

@@ -5,6 +5,7 @@ import type { Ctx } from './ctx';
 import { dueReminders, REMINDER_TEXT, type Reminder } from './reminders';
 import { Body } from './screens/Body';
 import { Cut } from './screens/Cut';
+import { History } from './screens/History';
 import { Settings } from './screens/Settings';
 import { Today } from './screens/Today';
 import './app.css';
@@ -49,6 +50,8 @@ export function App({ dbName, today }: { dbName?: string; today?: string }) {
           <Cut ctx={ctx} />
         ) : tab === 'Corpo' ? (
           <Body ctx={ctx} />
+        ) : tab === 'Histórico' ? (
+          <History ctx={ctx} />
         ) : tab === 'Ajustes' ? (
           <Settings ctx={ctx} />
         ) : (

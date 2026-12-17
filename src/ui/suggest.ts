@@ -1,0 +1,27 @@
+import { bodyReadings } from '../domain/body';
+import { daysBetween, localDate } from '../domain/dates';
+import { proposeSuggestion } from '../domain/suggestions';
+import type { Suggestion } from '../domain/types';
+import type { Repo } from '../storage/db';
+
+const key = (s: Suggestion) => s.changes.map((c) => `${c.exerciseId}:${c.deltaSets}`).sort().join('|');
+const SNOOZE_DAYS = 28;
+
+/**
+ * Proposes a structural change if none is pending. A proposal identical to one
+ * the user turned down in the last 4 weeks is not repeated.
+ */
+export async function refreshSuggestion(repo: Repo, now = new Date()): Promise<Suggestion | null> {
+  const d = await repo.load();
+  if (d.suggestions.some((s) => s.status === 'pending')) return null;
+  const readings = bodyReadings(d.measurements, d.checkins, d.profile.cutActive, d.profile.vRatioTarget);
+  const s = proposeSuggestion(d.workouts, d.profile.shapeGoal, readings, now.toISOString());
+  if (!s) return null;
+  const today = localDate(now);
+  const recentlyRejected = d.suggestions.some(
+    (x) => x.status === 'rejected' && key(x) === key(s) && daysBetween(localDate(new Date(x.createdAt)), today) < SNOOZE_DAYS,
+  );
+  if (recentlyRejected) return null;
+  await repo.upsertSuggestion(s);
+  return s;
+}
