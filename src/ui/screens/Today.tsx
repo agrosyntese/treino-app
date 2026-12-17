@@ -41,6 +41,7 @@ export function Today({ ctx }: { ctx: Ctx }) {
         session={open}
         workout={workout}
         history={history.filter((s) => s.id !== open.id)}
+        notify={ctx.notify}
         cardioSuggestKm={(t) => cardio.kmByType[t]}
         cardioHint={
           cardio.met

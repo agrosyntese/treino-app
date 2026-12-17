@@ -9,7 +9,7 @@ import { RestTimer } from '../components/RestTimer';
 import { SetFocus, type SetValues } from '../components/SetFocus';
 import { SetLine } from '../components/SetLine';
 import { acquireWakeLock, primeAudio } from '../device';
-import { newId } from '../ctx';
+import { newId, SAVE_ERROR } from '../ctx';
 import { clock, restAfter, toInput } from './sessionLogic';
 
 interface Props {
@@ -25,6 +25,8 @@ interface Props {
   onReplaceExercise?: (exIndex: number, ex: ExerciseTemplate) => Promise<void>;
   cardioSuggestKm?: (t: CardioType) => number;
   cardioHint?: string;
+  /** toast; a failed save reports through it */
+  notify?: (message: string, kind?: 'ok' | 'error') => void;
 }
 
 const hasExtras = (ex: ExerciseTemplate) => /rest-pause|dropset/i.test(`${ex.technique ?? ''} ${ex.protocol ?? ''}`);
@@ -38,7 +40,7 @@ function lastLine(s: LoadSuggestion): string | null {
   return s.last.weightKg === null ? `Última vez: ${reps}` : `Última vez: ${toInput(s.last.weightKg)} kg · ${reps}`;
 }
 
-export function Session({ repo, session: initial, workout, history, onFinish, onDiscard, onReplaceExercise, cardioSuggestKm, cardioHint }: Props) {
+export function Session({ repo, session: initial, workout, history, onFinish, onDiscard, onReplaceExercise, cardioSuggestKm, cardioHint, notify }: Props) {
   const [session, setSession] = useState(initial);
   const [rest, setRest] = useState<{ key: number; seconds: number } | null>(null);
   const [now, setNow] = useState(Date.now());
@@ -64,9 +66,17 @@ export function Session({ repo, session: initial, workout, history, onFinish, on
     };
   }, []);
 
-  const save = async (s: SessionT) => {
+  /** Persists first, then shows the new state; a failed save leaves the screen as it was and shows an error toast. */
+  const save = async (s: SessionT, after?: () => void): Promise<boolean> => {
+    try {
+      await repo.upsertSession(s);
+    } catch {
+      notify?.(SAVE_ERROR, 'error');
+      return false;
+    }
     setSession(s);
-    await repo.upsertSession(s);
+    after?.();
+    return true;
   };
 
   const logged = (exId: string, i: number) => session.sets.find((x) => x.exerciseId === exId && x.setIndex === i);
@@ -85,17 +95,19 @@ export function Session({ repo, session: initial, workout, history, onFinish, on
     const prev = logged(ex.id, setIndex);
     const entry: SetLog = { exerciseId: ex.id, setIndex, ...v, ...(prev?.extras ? { extras: prev.extras } : {}), doneAt: new Date().toISOString() };
     const sets = [...session.sets.filter((x) => !(x.exerciseId === ex.id && x.setIndex === setIndex)), entry];
-    // After a jump ahead the focus continues from there; after the default focus or a correction it returns to the first unfinished set.
-    const wasJump = !prev && !(focus && focus.exIndex === exIndex && focus.setIndex === setIndex && !validPinned);
+    // Jumped here (pinned, not a correction): the focus continues in workout order from this set; otherwise it returns to the first unfinished set.
+    const wasJump = !prev && validPinned !== null;
     const isDone = (r: SetRef) => sets.some((x) => x.exerciseId === workout.exercises[r.exIndex].id && x.setIndex === r.setIndex);
     const order = setOrder(workout);
     const at = order.findIndex((r) => r.exIndex === exIndex && r.setIndex === setIndex);
-    setPinned(wasJump ? (order.slice(at + 1).find((r) => !isDone(r)) ?? null) : null);
+    const nextPin = wasJump ? (order.slice(at + 1).find((r) => !isDone(r)) ?? null) : null;
     const secs = prev ? -1 : restAfter(workout, exIndex, setIndex); // a correction starts no rest
-    if (secs === 0) focusNext.current = true; // bi-set: put the cursor in the partner's first field
-    await save({ ...session, sets });
-    if (secs > 0) setRest({ key: Date.now(), seconds: secs });
-    else if (secs === 0) setRest(null);
+    await save({ ...session, sets }, () => {
+      setPinned(nextPin);
+      if (secs === 0) focusNext.current = true; // bi-set: put the cursor in the partner's first field
+      if (secs > 0) setRest({ key: Date.now(), seconds: secs });
+      else if (secs === 0) setRest(null);
+    });
   };
 
   const addExtra = async (ex: ExerciseTemplate, weightKg: number | null, reps: number) => {
@@ -103,8 +115,7 @@ export function Session({ repo, session: initial, workout, history, onFinish, on
     const base = logged(ex.id, lastIdx);
     if (!base) return;
     const updated: SetLog = { ...base, extras: [...(base.extras ?? []), { weightKg, reps }] };
-    await save({ ...session, sets: session.sets.map((x) => (x === base ? updated : x)) });
-    setExtraOpen(null);
+    if (await save({ ...session, sets: session.sets.map((x) => (x === base ? updated : x)) })) setExtraOpen(null);
   };
 
   const saveCardio = (c: CardioLog) => save({ ...session, cardio: c });
@@ -122,8 +133,7 @@ export function Session({ repo, session: initial, workout, history, onFinish, on
     const missing = totalSets - doneSets;
     if (missing > 0 && !window.confirm(`Ainda faltam ${missing} séries. Finalizar o treino mesmo assim?`)) return;
     const done = { ...session, endedAt: new Date().toISOString() };
-    await save(done);
-    onFinish(done);
+    if (await save(done)) onFinish(done);
   };
 
   /** Exercises in display order; a bi-set pair becomes one group of two. */
@@ -223,7 +233,8 @@ export function Session({ repo, session: initial, workout, history, onFinish, on
                   />
                 );
               }
-              return <SetLine key={`${ex.id}-${i}`} ex={ex} setIndex={i} logged={lg} onSelect={() => setPinned({ exIndex, setIndex: i })} />;
+              const carried = carriedWeight(ex.id, i);
+              return <SetLine key={`${ex.id}-${i}`} ex={ex} setIndex={i} logged={lg} predictedWeight={carried !== undefined ? carried : sug.weightKg} predictedReps={sug.targetReps ?? ex.repMin} onSelect={() => setPinned({ exIndex, setIndex: i })} />;
             })}
             {hasExtras(ex) && lastSetLogged && (
               <div class="extras">

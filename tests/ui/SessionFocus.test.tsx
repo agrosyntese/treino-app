@@ -6,6 +6,7 @@ import { Session } from '../../src/ui/screens/Session';
 import { openRepo } from '../../src/storage/db';
 import { SEED_WORKOUTS } from '../../src/domain/seed';
 import { mkSession } from '../helpers';
+import { Toasts, useToasts } from '../../src/ui/toast';
 
 const A = SEED_WORKOUTS[0];
 const DEV = 'Desenvolvimento Militar (Barra)';
@@ -13,11 +14,21 @@ const SUP = 'Supino Inclinado (Halter)';
 const ELE = 'Elevação Lateral (Halter)';
 let k = 0;
 
+function Harness({ repo, session }: { repo: Awaited<ReturnType<typeof openRepo>>; session: ReturnType<typeof mkSession> }) {
+  const { toasts, notify, dismiss } = useToasts();
+  return (
+    <>
+      <Session repo={repo} session={session} workout={A} history={[]} onFinish={vi.fn()} notify={notify} />
+      <Toasts toasts={toasts} dismiss={dismiss} />
+    </>
+  );
+}
+
 async function setup() {
   const repo = await openRepo(`session-focus-${k++}`);
   const session = mkSession('A', '2026-12-17', { endedAt: undefined, sets: [] });
   await repo.upsertSession(session);
-  render(<Session repo={repo} session={session} workout={A} history={[]} onFinish={vi.fn()} />);
+  render(<Harness repo={repo} session={session} />);
   return { repo };
 }
 
@@ -83,4 +94,29 @@ test('progress header', async () => {
   await confirmFirstDev();
   expect(screen.getByText('1 de 29 séries')).toBeTruthy();
   expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('1');
+});
+
+test('an upcoming line shows the predicted value, dimmed', async () => {
+  await setup();
+  await confirmFirstDev();
+  expect(screen.getByRole('button', { name: `Ir para ${DEV} série 3` }).textContent).toBe('3 · 40 kg × 6');
+  expect(screen.getByRole('button', { name: 'Ir para Supino Inclinado (Barra) série 1' }).textContent).toBe('1 · 8 reps');
+});
+
+test('after confirming a jumped set the focus continues from there, not from the first unfinished set', async () => {
+  await setup();
+  fireEvent.click(screen.getByRole('button', { name: 'Ir para Supino Inclinado (Barra) série 1' }));
+  fireEvent.click(confirmBtn('Supino Inclinado (Barra)', 1));
+  expect(await screen.findByLabelText('Peso Supino Inclinado (Barra) série 2')).toBeTruthy();
+  expect(screen.queryByLabelText(`Peso ${DEV} série 1`)).toBeNull();
+});
+
+test('a failed save shows an error toast and changes nothing', async () => {
+  const { repo } = await setup();
+  vi.spyOn(repo, 'upsertSession').mockRejectedValueOnce(new Error('disk full'));
+  fireEvent.input(screen.getByLabelText(`Peso ${DEV} série 1`), { target: { value: '40' } });
+  fireEvent.click(confirmBtn(DEV, 1));
+  expect((await screen.findByRole('alert')).textContent).toBe('Não foi possível salvar: tente de novo.');
+  expect(screen.getByLabelText(`Peso ${DEV} série 1`)).toBeTruthy();
+  expect(screen.queryByRole('timer')).toBeNull();
 });
