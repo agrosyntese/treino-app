@@ -1,7 +1,7 @@
 import { addDays, weekStart } from '../../domain/dates';
-import { sessionKcal } from '../../domain/energy';
+import { sessionKcal, sessionMinutes } from '../../domain/energy';
 import { formatNumber, kcalRange } from '../../domain/numbers';
-import { sessionTonnage, weeklyTonnage } from '../../domain/volume';
+import { doneSetsPerGroup, groupLabel, groupSummary, sessionTonnage, weeklyTonnage } from '../../domain/volume';
 import { LineChart } from '../components/LineChart';
 import { latestWeight, type Ctx } from '../ctx';
 import { FALLBACK_WEIGHT } from '../cutView';
@@ -16,6 +16,8 @@ export function History({ ctx }: { ctx: Ctx }) {
   const thisWeek = weekStart(ctx.today());
   const weeks = Array.from({ length: 8 }, (_, i) => addDays(thisWeek, -7 * (7 - i)));
   const points = weeks.map((ws) => ({ x: ws, y: weeklyTonnage(data.sessions, ws) })).filter((p, i, arr) => p.y > 0 || arr.slice(0, i).some((q) => q.y > 0));
+  const finished = data.sessions.filter((s) => s.endedAt);
+  const weekGroups = groupSummary(doneSetsPerGroup(finished, data.workouts, thisWeek, addDays(thisWeek, 6)));
   const decided = data.suggestions.filter((s) => s.status !== 'pending').reverse();
 
   return (
@@ -26,11 +28,17 @@ export function History({ ctx }: { ctx: Ctx }) {
         <LineChart points={points} unit="kg" />
       </section>
       <section class="card">
+        <h3>Séries por grupo nesta semana</h3>
+        {weekGroups.length === 0 ? <p class="muted">Nenhuma série nesta semana ainda.</p> : (
+          <div>{weekGroups.map((g) => <span key={g.group} class="chip">{`${groupLabel(g.group)} ${g.sets}`}</span>)}</div>
+        )}
+      </section>
+      <section class="card">
         <h3>Treinos</h3>
         {sessions.length === 0 && <p class="muted">Nenhum treino concluído ainda.</p>}
         {sessions.map((s) => {
           const [lo, hi] = kcalRange(sessionKcal(s, w).total);
-          const secs = Math.round((new Date(s.endedAt!).getTime() - new Date(s.startedAt).getTime()) / 1000);
+          const secs = Math.round(sessionMinutes(s) * 60);
           return (
             <div key={s.id} class="hist-row" data-testid="session-row">
               <strong>{ddmm(s.date)}</strong>

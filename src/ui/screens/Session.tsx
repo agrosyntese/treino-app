@@ -16,6 +16,8 @@ interface Props {
   /** finished sessions (for load suggestions) */
   history: SessionT[];
   onFinish: (s: SessionT) => void;
+  /** called after an empty session is discarded */
+  onDiscard?: () => void;
   cardioSuggestKm?: (t: CardioType) => number;
   cardioHint?: string;
 }
@@ -31,7 +33,7 @@ function lastLine(s: LoadSuggestion): string | null {
   return s.last.weightKg === null ? `Última vez: ${reps}` : `Última vez: ${toInput(s.last.weightKg)} kg · ${reps}`;
 }
 
-export function Session({ repo, session: initial, workout, history, onFinish, cardioSuggestKm, cardioHint }: Props) {
+export function Session({ repo, session: initial, workout, history, onFinish, onDiscard, cardioSuggestKm, cardioHint }: Props) {
   const [session, setSession] = useState(initial);
   const [rest, setRest] = useState<{ key: number; seconds: number } | null>(null);
   const [now, setNow] = useState(Date.now());
@@ -96,6 +98,8 @@ export function Session({ repo, session: initial, workout, history, onFinish, ca
   const saveCardio = (c: CardioLog) => save({ ...session, cardio: c });
 
   const finish = async () => {
+    const missing = totalSets - doneSets;
+    if (missing > 0 && !window.confirm(`Ainda faltam ${missing} séries. Finalizar o treino mesmo assim?`)) return;
     const done = { ...session, endedAt: new Date().toISOString() };
     await save(done);
     onFinish(done);
@@ -173,6 +177,18 @@ export function Session({ repo, session: initial, workout, history, onFinish, ca
       {rest && <RestTimer key={rest.key} seconds={rest.seconds} onDone={() => setRest(null)} />}
 
       <button type="button" class="primary wide" onClick={finish}>Finalizar treino</button>
+      {session.sets.length === 0 && !session.cardio && (
+        <button
+          type="button"
+          class="link"
+          onClick={async () => {
+            await repo.deleteSession(session.id);
+            onDiscard?.();
+          }}
+        >
+          Descartar treino
+        </button>
+      )}
     </div>
   );
 }

@@ -36,10 +36,11 @@ test('a session that started Sunday 23:50 belongs to the previous week', () => {
   expect(cardioForToday([late], 1848, '2026-12-20', 88).doneKcal).toBe(352);
 });
 
-test('if today is already trained, planning starts tomorrow; no days left → all remaining in one', () => {
-  const s = [withCardio('A', '2026-12-20', 2)];
+test('if today is already trained, planning starts tomorrow; no days left → remaining capped in one', () => {
+  const s = [withCardio('C', '2026-12-07', 4), withCardio('A', '2026-12-20', 2)];
   const r = cardioForToday(s, 1848, '2026-12-20', 88);
   expect(r.sessionsLeft).toBe(0);
   expect(r.remainingKcal).toBe(1672);
-  expect(r.kmByType.corrida).toBe(19);
+  expect(r.kmByType.corrida).toBe(6);
+  expect(r.capped).toBe(true);
 });

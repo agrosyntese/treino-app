@@ -24,7 +24,19 @@ export function parseBackup(json: string): ParseResult {
   if (!o.profile || typeof o.profile !== 'object' || !o.meta || typeof o.meta !== 'object' || arrays.some((k) => !Array.isArray(o[k]))) {
     return { ok: false, error: 'Backup incompleto: faltam dados.' };
   }
-  return { ok: true, data: o as AppData };
+  const str = (x: unknown) => typeof x === 'string' && x.length > 0;
+  const num = (x: unknown) => typeof x === 'number' && Number.isFinite(x);
+  const d = o as AppData;
+  const ids = new Set(d.workouts.map((w) => (w as { id?: unknown })?.id));
+  const valid =
+    ['A', 'B', 'C'].every((id) => ids.has(id as never)) &&
+    d.workouts.every((w) => Array.isArray(w.exercises)) &&
+    d.sessions.every((s) => s && str(s.id) && str(s.date) && str(s.startedAt) && Array.isArray(s.sets)) &&
+    d.checkins.every((c) => c && str(c.weekStart) && num(c.weightKg)) &&
+    d.measurements.every((m) => m && str(m.date)) &&
+    d.suggestions.every((s) => s && str(s.id));
+  if (!valid) return { ok: false, error: 'Backup com dados inválidos: nada foi alterado.' };
+  return { ok: true, data: d };
 }
 
 /** Validates first; only replaces the data when the file is valid. */

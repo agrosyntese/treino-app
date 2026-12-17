@@ -41,7 +41,9 @@ function last14(sessions: Session[], today: string): Session[] {
 
 export function avgLiftingKcalPerDay(sessions: Session[], today: string, weightKg: number): number {
   const recent = last14(sessions, today);
-  if (recent.length === 0) return SESSIONS_PER_DAY * liftingKcal(weightKg, 60);
+  const first = sessions.filter((s) => s.endedAt).map((s) => s.date).sort()[0];
+  // keep the default until there are 14 full days of history, so one workout doesn't swing the target
+  if (recent.length === 0 || !first || first > addDays(today, -14)) return SESSIONS_PER_DAY * liftingKcal(weightKg, 60);
   return Math.round(recent.reduce((n, s) => n + sessionKcal(s, weightKg).lifting, 0) / 14);
 }
 
@@ -65,8 +67,10 @@ function base(i: CutInputs): { bmr: number; baseSpendExCardio: number; source: C
   return { bmr, baseSpendExCardio: bmr * 1.2 + avgLiftingKcalPerDay(i.sessions, i.today, i.weightKg), source: 'formula' };
 }
 
-function buildPlan(i: CutInputs, foodDeficitKcal: number, cardioWeeklyKcal: number): CutPlan {
+function buildPlan(i: CutInputs, foodDeficitKcal: number, storedCardioKcal: number): CutPlan {
   const b = base(i);
+  // the 30 km ceiling is a hard limit at the CURRENT weight
+  const cardioWeeklyKcal = Math.min(storedCardioKcal, cardioKcal('corrida', CARDIO_CEIL_KM, i.weightKg));
   const minIntake = Math.ceil(b.bmr);
   const intakeTargetKcal = Math.max(minIntake, Math.round(b.baseSpendExCardio - foodDeficitKcal));
   const effectiveDeficit = Math.max(0, b.baseSpendExCardio - intakeTargetKcal);

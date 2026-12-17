@@ -75,6 +75,10 @@ export interface Profile {
   cutActive: boolean;
   foodDeficitKcal: number;
   cardioWeeklyKcalTarget: number | null;
+  /** daily intake target, frozen between weekly check-ins */
+  intakeTargetKcal?: number | null;
+  /** targets as they were before this week's check-in, so re-saving the same week recalibrates once */
+  cutBaseline?: { weekStart: string; foodDeficitKcal: number; cardioWeeklyKcalTarget: number } | null;
 }
 
 export interface WeeklyCheckin { weekStart: string; weightKg: number; avgIntakeKcal: number | null; }

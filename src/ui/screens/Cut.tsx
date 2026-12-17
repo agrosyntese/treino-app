@@ -24,7 +24,10 @@ export function Cut({ ctx }: { ctx: Ctx }) {
     const goalWeightKg = parseDecimal(goal);
     const profile = { ...p, goalWeightKg };
     const plan = initialCutPlan({ ...inputs, profile });
-    await repo.saveProfile({ ...profile, cutActive: true, foodDeficitKcal: plan.foodDeficitKcal, cardioWeeklyKcalTarget: plan.cardioWeeklyKcal });
+    await repo.saveProfile({
+      ...profile, cutActive: true, foodDeficitKcal: plan.foodDeficitKcal, cardioWeeklyKcalTarget: plan.cardioWeeklyKcal,
+      intakeTargetKcal: plan.intakeTargetKcal, cutBaseline: null,
+    });
     await ctx.reload();
   };
 
@@ -40,9 +43,17 @@ export function Cut({ ctx }: { ctx: Ctx }) {
     await repo.upsertCheckin(c);
     const checkins = [...data.checkins.filter((x) => x.weekStart !== ws), c];
     if (p.cutActive) {
-      const i = cutInputs(data, today, checkins);
+      // re-saving this week's check-in starts again from the targets the week began with
+      const baseline =
+        p.cutBaseline?.weekStart === ws
+          ? p.cutBaseline
+          : { weekStart: ws, foodDeficitKcal: p.foodDeficitKcal, cardioWeeklyKcalTarget: p.cardioWeeklyKcalTarget ?? currentCutPlan(cutInputs(data, today)).cardioWeeklyKcal };
+      const i = cutInputs({ ...data, profile: { ...p, foodDeficitKcal: baseline.foodDeficitKcal, cardioWeeklyKcalTarget: baseline.cardioWeeklyKcalTarget } }, today, checkins);
       const r = recalibrate(i, currentCutPlan(i));
-      await repo.saveProfile({ ...p, foodDeficitKcal: r.plan.foodDeficitKcal, cardioWeeklyKcalTarget: r.plan.cardioWeeklyKcal });
+      await repo.saveProfile({
+        ...p, foodDeficitKcal: r.plan.foodDeficitKcal, cardioWeeklyKcalTarget: r.plan.cardioWeeklyKcal,
+        intakeTargetKcal: r.plan.intakeTargetKcal, cutBaseline: baseline,
+      });
       setMsgs(
         r.changes.length
           ? r.changes
@@ -86,7 +97,7 @@ export function Cut({ ctx }: { ctx: Ctx }) {
       <>
         <section class="card">
           <p class="eyebrow">Comer por dia</p>
-          <div class="big">{`${formatNumber(plan.intakeTargetKcal)} kcal`}</div>
+          <div class="big">{`${formatNumber(p.intakeTargetKcal ?? plan.intakeTargetKcal)} kcal`}</div>
           <p class="muted">
             {plan.source === 'measured' ? 'Calculado pelo seu histórico (peso + o que você comeu).' : 'Estimativa pela fórmula; fica mais precisa com os check-ins.'} Taxa basal {formatNumber(plan.bmr)} kcal.
           </p>

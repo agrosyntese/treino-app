@@ -19,6 +19,7 @@ export interface Repo {
   saveProfile(p: Profile): Promise<void>;
   saveWorkouts(w: WorkoutTemplate[]): Promise<void>;
   upsertSession(s: Session): Promise<void>;
+  deleteSession(id: string): Promise<void>;
   activeSession(): Promise<Session | null>;
   upsertCheckin(c: WeeklyCheckin): Promise<void>;
   addMeasurement(m: Measurement): Promise<void>;
@@ -80,6 +81,7 @@ export async function openRepo(dbName = 'treino'): Promise<Repo> {
     async saveProfile(p) { await db.put('kv', clone(p), 'profile'); },
     async saveWorkouts(w) { await db.put('kv', clone(w), 'workouts'); },
     async upsertSession(s) { await db.put('sessions', clone(s)); },
+    async deleteSession(id) { await db.delete('sessions', id); },
     async activeSession() {
       const open = (await db.getAll('sessions')).filter((s) => !s.endedAt);
       open.sort((a, b) => b.startedAt.localeCompare(a.startedAt));
@@ -91,16 +93,22 @@ export async function openRepo(dbName = 'treino'): Promise<Repo> {
     async setMeta(m) { await db.put('kv', { ...DEFAULT_META, ...(await meta()), ...m }, 'meta'); },
     async replaceAll(d) {
       const tx = db.transaction(STORES, 'readwrite');
-      await Promise.all(STORES.map((s) => tx.objectStore(s).clear()));
-      const kv = tx.objectStore('kv');
-      await kv.put(clone(d.profile), 'profile');
-      await kv.put(clone(d.workouts), 'workouts');
-      await kv.put(clone(d.meta), 'meta');
-      for (const s of d.sessions) await tx.objectStore('sessions').put(clone(s));
-      for (const c of d.checkins) await tx.objectStore('checkins').put(clone(c));
-      for (const m of d.measurements) await tx.objectStore('measurements').put(clone(m));
-      for (const s of d.suggestions) await tx.objectStore('suggestions').put(clone(s));
-      await tx.done;
+      try {
+        await Promise.all(STORES.map((s) => tx.objectStore(s).clear()));
+        const kv = tx.objectStore('kv');
+        await kv.put(clone(d.profile), 'profile');
+        await kv.put(clone(d.workouts), 'workouts');
+        await kv.put(clone(d.meta), 'meta');
+        for (const s of d.sessions) await tx.objectStore('sessions').put(clone(s));
+        for (const c of d.checkins) await tx.objectStore('checkins').put(clone(c));
+        for (const m of d.measurements) await tx.objectStore('measurements').put(clone(m));
+        for (const s of d.suggestions) await tx.objectStore('suggestions').put(clone(s));
+        await tx.done;
+      } catch (e) {
+        try { tx.abort(); } catch { /* already aborted */ }
+        await tx.done.catch(() => {});
+        throw e;
+      }
     },
   };
 }

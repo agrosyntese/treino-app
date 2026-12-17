@@ -10,8 +10,11 @@ const inputs = (over: Partial<CutInputs> = {}): CutInputs => ({ profile, weightK
 test('no sessions → lifting average assumes 0.75 one-hour sessions/day', () => {
   expect(avgLiftingKcalPerDay([], '2026-12-17', 88)).toBe(330);
 });
-test('lifting average uses the last 14 days of finished sessions', () => {
-  const s = [mkSession('A', '2026-12-10', { startedAt: '2026-12-10T18:00:00', endedAt: '2026-12-10T19:00:00', bodyWeightKg: 84 })];
+test('lifting average uses the last 14 days of finished sessions (once there are 14 days of history)', () => {
+  const s = [
+    mkSession('C', '2026-11-20', { startedAt: '2026-11-20T18:00:00', endedAt: '2026-11-20T19:00:00', bodyWeightKg: 84 }),
+    mkSession('A', '2026-12-10', { startedAt: '2026-12-10T18:00:00', endedAt: '2026-12-10T19:00:00', bodyWeightKg: 84 }),
+  ];
   expect(avgLiftingKcalPerDay(s, '2026-12-17', 88)).toBe(30); // 420 / 14
 });
 

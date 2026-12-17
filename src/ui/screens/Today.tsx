@@ -47,6 +47,11 @@ export function Today({ ctx }: { ctx: Ctx }) {
             ? 'Meta de cardio da semana já batida ✓'
             : `Meta da semana: faltam ${formatNumber(cardio.remainingKcal)} kcal em ${Math.max(1, cardio.sessionsLeft)} treino(s).`
         }
+        onDiscard={async () => {
+          setOpen(null);
+          setActive(null);
+          await ctx.reload();
+        }}
         onFinish={async (done) => {
           setOpen(null);
           setSummary(done);
@@ -83,6 +88,7 @@ export function Today({ ctx }: { ctx: Ctx }) {
         <SessionSummary
           session={summary}
           weightKg={weight}
+          workouts={data.workouts}
           extra={(() => {
             const w = cardioForToday(data.sessions, cardioTarget, today, weight);
             return <p class="muted">Cardio da semana: {formatNumber(w.doneKcal)} de {formatNumber(cardioTarget)} kcal{w.met ? ' ✓' : ''}.</p>;

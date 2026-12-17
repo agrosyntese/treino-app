@@ -70,6 +70,7 @@ test('a workout suggests today\'s cardio km and shows a summary when finished', 
   fireEvent.click(await screen.findByRole('button', { name: 'Começar' }));
   const km = (await screen.findByLabelText('Distância km')) as HTMLInputElement;
   expect(km.value).toBe('3,5'); // 21 km/week over 6 training days
+  vi.spyOn(window, 'confirm').mockReturnValue(true);
   fireEvent.click(screen.getByRole('button', { name: 'Finalizar treino' }));
   expect(await screen.findByText('Resumo do treino A')).toBeTruthy();
 });

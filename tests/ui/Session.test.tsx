@@ -58,6 +58,7 @@ test('typing "37,5" saves 37.5', async () => {
 });
 
 test('finishing stores endedAt and calls onFinish', async () => {
+  vi.spyOn(window, 'confirm').mockReturnValue(true);
   const { repo, onFinish } = await setup();
   fireEvent.click(screen.getByRole('button', { name: 'Finalizar treino' }));
   await waitFor(() => expect(onFinish).toHaveBeenCalled());

@@ -42,11 +42,15 @@ export function App({ dbName, today }: { dbName?: string; today?: string }) {
             ))}
           </div>
         )}
+        {ctx && (
+          // kept mounted so an open workout (and its rest timer) survives tab switches
+          <div hidden={tab !== 'Hoje'}>
+            <Today ctx={ctx} />
+          </div>
+        )}
         {!ctx ? (
           <p class="muted">Carregando…</p>
-        ) : tab === 'Hoje' ? (
-          <Today ctx={ctx} />
-        ) : tab === 'Secagem' ? (
+        ) : tab === 'Hoje' ? null : tab === 'Secagem' ? (
           <Cut ctx={ctx} />
         ) : tab === 'Corpo' ? (
           <Body ctx={ctx} />

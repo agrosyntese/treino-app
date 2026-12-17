@@ -65,3 +65,20 @@ test('replaceAll swaps everything', async () => {
   const r = await repo.load();
   expect(r.sessions.map((s) => s.workoutId)).toEqual(['C']);
 });
+
+test('I5: replaceAll with a bad item throws and keeps the old data', async () => {
+  const repo = await openRepo(name());
+  await repo.upsertSession(mkSession('A', '2026-12-10'));
+  const d = await repo.load();
+  const bad = { ...d, sessions: [{ date: 'x' } as never] };
+  await expect(repo.replaceAll(bad)).rejects.toBeTruthy();
+  expect((await repo.load()).sessions.map((s) => s.workoutId)).toEqual(['A']);
+});
+
+test('I6: deleteSession removes a session', async () => {
+  const repo = await openRepo(name());
+  const s = mkSession('A', '2026-12-17', { endedAt: undefined });
+  await repo.upsertSession(s);
+  await repo.deleteSession(s.id);
+  expect(await repo.activeSession()).toBeNull();
+});

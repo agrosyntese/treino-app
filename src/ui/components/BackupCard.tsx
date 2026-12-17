@@ -23,9 +23,14 @@ export function BackupCard({ ctx }: { ctx: Ctx }) {
     input.value = '';
     if (!file) return;
     if (!window.confirm('Isso substitui TODOS os dados atuais pelos do arquivo. Continuar?')) return;
-    const r = await restoreBackup(ctx.repo, await file.text());
-    setMsg(r.ok ? 'Dados restaurados.' : r.error);
-    if (r.ok) await ctx.reload();
+    try {
+      const r = await restoreBackup(ctx.repo, await file.text());
+      setMsg(r.ok ? 'Dados restaurados.' : r.error);
+      if (r.ok) await ctx.reload();
+    } catch {
+      setMsg('Não foi possível restaurar: nada foi alterado.');
+      await ctx.reload();
+    }
   };
 
   return (
