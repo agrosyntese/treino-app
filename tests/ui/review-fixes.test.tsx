@@ -76,7 +76,7 @@ test('switching tabs mid-workout keeps the session and its rest timer', async ()
   fireEvent.click(screen.getByRole('button', { name: 'Confirmar Desenvolvimento Militar (Barra) série 1' }));
   await screen.findByRole('timer');
   fireEvent.click(screen.getByRole('button', { name: 'Secagem' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Hoje' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Treino' }));
   expect(screen.getByRole('timer')).toBeTruthy();
 });
 
@@ -91,7 +91,7 @@ test('I7: history shows this week\'s sets per muscle group', async () => {
   const { name, repo } = await seeded();
   await repo.upsertSession(mkSession('A', '2026-12-15', { sets: mkSets('a1', [[40, 8], [40, 8]]) }));
   render(<App dbName={name} today="2026-12-17" />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Histórico' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Análise' }));
   expect(await screen.findByText('Séries por grupo nesta semana')).toBeTruthy();
   expect(screen.getByText('ombro frontal 2')).toBeTruthy();
 });

@@ -3,7 +3,8 @@ import { weekStart } from '../../domain/dates';
 import { parseDecimal } from '../../domain/numbers';
 import type { Profile, ShapeGoal } from '../../domain/types';
 import { BackupCard } from '../components/BackupCard';
-import { latestWeight, type Ctx } from '../ctx';
+import { SaveButton } from '../components/SaveButton';
+import { guarded, latestWeight, type Ctx } from '../ctx';
 import { refreshSuggestion } from '../suggest';
 import { WorkoutEditor } from './WorkoutEditor';
 import { toInput } from './sessionLogic';
@@ -21,7 +22,8 @@ export function ProfileForm({ ctx, onboarding }: { ctx: Ctx; onboarding?: boolea
 
   const save = async () => {
     const weight = parseDecimal(f.weight);
-    if (onboarding && weight === null) return setMsg('Informe seu peso atual');
+    if (onboarding && weight === null) { setMsg('Informe seu peso atual'); return false; }
+    setMsg('');
     const profile: Profile = {
       ...p,
       age: parseDecimal(f.age) ?? p.age,
@@ -31,12 +33,14 @@ export function ProfileForm({ ctx, onboarding }: { ctx: Ctx; onboarding?: boolea
       shapeGoal: f.shapeGoal as ShapeGoal,
       vRatioTarget: parseDecimal(f.vRatio) ?? p.vRatioTarget,
     };
-    await ctx.repo.saveProfile(profile);
-    if (onboarding && weight !== null) await ctx.repo.upsertCheckin({ weekStart: weekStart(ctx.today()), weightKg: weight, avgIntakeKcal: null });
-    if (onboarding) await ctx.repo.setMeta({ onboarded: true });
-    if (!onboarding && profile.shapeGoal !== p.shapeGoal) await refreshSuggestion(ctx.repo);
-    setMsg('Salvo');
-    await ctx.reload();
+    const saved = await guarded(ctx, async () => {
+      await ctx.repo.saveProfile(profile);
+      if (onboarding && weight !== null) await ctx.repo.upsertCheckin({ weekStart: weekStart(ctx.today()), weightKg: weight, avgIntakeKcal: null });
+      if (onboarding) await ctx.repo.setMeta({ onboarded: true });
+      if (!onboarding && profile.shapeGoal !== p.shapeGoal) await refreshSuggestion(ctx.repo);
+    }, '✓ Perfil salvo');
+    if (saved) await ctx.reload();
+    return saved;
   };
 
   return (
@@ -57,7 +61,7 @@ export function ProfileForm({ ctx, onboarding }: { ctx: Ctx; onboarding?: boolea
       </label>
       <label class="block">Meta da proporção ombro/cintura<input inputMode="decimal" value={f.vRatio} onInput={set('vRatio')} /></label>
       {msg && <p class="hint">{msg}</p>}
-      <button type="button" class="primary wide" onClick={save}>Salvar perfil</button>
+      <SaveButton label="Salvar perfil" onSave={save} />
     </section>
   );
 }

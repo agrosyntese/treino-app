@@ -1,19 +1,17 @@
-import { useState } from 'preact/hooks';
 import { restoreBackup, serializeBackup, shareOrDownload } from '../../storage/backup';
 import type { Ctx } from '../ctx';
 
 export function BackupCard({ ctx }: { ctx: Ctx }) {
-  const [msg, setMsg] = useState('');
   const last = ctx.data.meta.lastBackupAt;
 
   const exportNow = async () => {
     try {
       await shareOrDownload(serializeBackup(ctx.data, new Date()));
       await ctx.repo.setMeta({ lastBackupAt: new Date().toISOString() });
-      setMsg('Backup gerado. Guarde o arquivo no Drive ou no WhatsApp.');
+      ctx.notify('✓ Backup gerado. Guarde o arquivo no Drive ou no WhatsApp.');
       await ctx.reload();
     } catch {
-      setMsg('Backup cancelado.');
+      ctx.notify('Backup cancelado.', 'error');
     }
   };
 
@@ -25,10 +23,14 @@ export function BackupCard({ ctx }: { ctx: Ctx }) {
     if (!window.confirm('Isso substitui TODOS os dados atuais pelos do arquivo. Continuar?')) return;
     try {
       const r = await restoreBackup(ctx.repo, await file.text());
-      setMsg(r.ok ? 'Dados restaurados.' : r.error);
-      if (r.ok) await ctx.reload();
+      if (r.ok) {
+        ctx.notify('✓ Dados restaurados');
+        await ctx.reload();
+      } else {
+        ctx.notify(r.error, 'error');
+      }
     } catch {
-      setMsg('Não foi possível restaurar: nada foi alterado.');
+      ctx.notify('Não foi possível restaurar: nada foi alterado.', 'error');
       await ctx.reload();
     }
   };
@@ -42,7 +44,6 @@ export function BackupCard({ ctx }: { ctx: Ctx }) {
         Restaurar de um arquivo
         <input type="file" accept="application/json,.json" aria-label="Restaurar backup" onChange={importFile} hidden />
       </label>
-      {msg && <p class="hint">{msg}</p>}
     </section>
   );
 }

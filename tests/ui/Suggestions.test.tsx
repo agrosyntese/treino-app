@@ -84,7 +84,7 @@ test('Histórico lists sessions newest first with tonnage', async () => {
   await repo.upsertSession(mkSession('A', '2026-12-14', { sets: mkSets('a1', [[40, 8], [40, 8]]) }));
   await repo.upsertSession(mkSession('B', '2026-12-15', { sets: mkSets('b1', [[100, 5]]) }));
   render(<App dbName={name} today="2026-12-17" />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Histórico' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Análise' }));
   const rows = await screen.findAllByTestId('session-row');
   expect(rows[0].textContent).toContain('15/12');
   expect(rows[0].textContent).toContain('500 kg');

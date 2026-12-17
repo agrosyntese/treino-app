@@ -1,7 +1,8 @@
 import { useState } from 'preact/hooks';
 import { parseDecimal } from '../../domain/numbers';
 import { MUSCLE_GROUPS, type ExerciseTemplate, type MuscleGroup, type WorkoutId } from '../../domain/types';
-import { newId, type Ctx } from '../ctx';
+import { SaveButton } from '../components/SaveButton';
+import { guarded, newId, type Ctx } from '../ctx';
 import { refreshSuggestion } from '../suggest';
 import { toInput } from './sessionLogic';
 
@@ -56,7 +57,6 @@ export function WorkoutEditor({ ctx }: { ctx: Ctx }) {
 function EditorFor({ ctx, wid }: { ctx: Ctx; wid: WorkoutId }) {
   const workout = ctx.data.workouts.find((w) => w.id === wid)!;
   const [rows, setRows] = useState<Row[]>(workout.exercises.map(toRow));
-  const [msg, setMsg] = useState('');
   const upd = (i: number, patch: Partial<Row>) => setRows(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
   const move = (i: number, d: number) => {
     const j = i + d;
@@ -68,10 +68,12 @@ function EditorFor({ ctx, wid }: { ctx: Ctx; wid: WorkoutId }) {
 
   const save = async () => {
     const exercises = rows.filter((r) => r.name.trim()).map(fromRow);
-    await ctx.repo.saveWorkouts(ctx.data.workouts.map((w) => (w.id === wid ? { ...w, exercises } : w)));
-    await refreshSuggestion(ctx.repo);
-    setMsg('Treino salvo.');
-    await ctx.reload();
+    const saved = await guarded(ctx, async () => {
+      await ctx.repo.saveWorkouts(ctx.data.workouts.map((w) => (w.id === wid ? { ...w, exercises } : w)));
+      await refreshSuggestion(ctx.repo);
+    }, '✓ Treino salvo');
+    if (saved) await ctx.reload();
+    return saved;
   };
 
   return (
@@ -109,8 +111,7 @@ function EditorFor({ ctx, wid }: { ctx: Ctx; wid: WorkoutId }) {
         + Adicionar exercício
       </button>
       <p class="muted">Reps: "8-10", "15", "falha" ou "60s" (prancha). Trocar cria um exercício novo, com histórico próprio.</p>
-      {msg && <p class="hint">{msg}</p>}
-      <button type="button" class="primary wide" onClick={save}>Salvar treino {wid}</button>
+      <SaveButton label={`Salvar treino ${wid}`} onSave={save} />
     </div>
   );
 }

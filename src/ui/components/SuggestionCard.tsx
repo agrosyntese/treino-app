@@ -1,17 +1,18 @@
 import { applySuggestion } from '../../domain/suggestions';
 import type { Suggestion } from '../../domain/types';
-import type { Ctx } from '../ctx';
+import { guarded, type Ctx } from '../ctx';
 
 export function SuggestionCard({ ctx, s }: { ctx: Ctx; s: Suggestion }) {
   const exs = ctx.data.workouts.flatMap((w) => w.exercises);
   const apply = async () => {
-    await ctx.repo.saveWorkouts(applySuggestion(ctx.data.workouts, s));
-    await ctx.repo.upsertSuggestion({ ...s, status: 'applied' });
-    await ctx.reload();
+    const saved = await guarded(ctx, async () => {
+      await ctx.repo.saveWorkouts(applySuggestion(ctx.data.workouts, s));
+      await ctx.repo.upsertSuggestion({ ...s, status: 'applied' });
+    }, '✓ Ajuste aplicado');
+    if (saved) await ctx.reload();
   };
   const reject = async () => {
-    await ctx.repo.upsertSuggestion({ ...s, status: 'rejected' });
-    await ctx.reload();
+    if (await guarded(ctx, () => ctx.repo.upsertSuggestion({ ...s, status: 'rejected' }))) await ctx.reload();
   };
   return (
     <section class="card suggestion">

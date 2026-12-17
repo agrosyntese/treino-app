@@ -5,7 +5,7 @@ import { weekStart } from '../../domain/dates';
 import { kmForKcal } from '../../domain/energy';
 import { formatNumber, parseDecimal } from '../../domain/numbers';
 import { LineChart } from '../components/LineChart';
-import type { Ctx } from '../ctx';
+import { guarded, type Ctx } from '../ctx';
 import { cutInputs } from '../cutView';
 import { refreshSuggestion } from '../suggest';
 import { toInput } from './sessionLogic';
@@ -24,45 +24,47 @@ export function Cut({ ctx }: { ctx: Ctx }) {
     const goalWeightKg = parseDecimal(goal);
     const profile = { ...p, goalWeightKg };
     const plan = initialCutPlan({ ...inputs, profile });
-    await repo.saveProfile({
+    const saved = await guarded(ctx, () => repo.saveProfile({
       ...profile, cutActive: true, foodDeficitKcal: plan.foodDeficitKcal, cardioWeeklyKcalTarget: plan.cardioWeeklyKcal,
       intakeTargetKcal: plan.intakeTargetKcal, cutBaseline: null,
-    });
-    await ctx.reload();
+    }), '✓ Secagem iniciada');
+    if (saved) await ctx.reload();
   };
 
   const stop = async () => {
     if (!window.confirm('Encerrar a secagem? As metas de comida e cardio deixam de ser ajustadas.')) return;
-    await repo.saveProfile({ ...p, cutActive: false });
-    await ctx.reload();
+    if (await guarded(ctx, () => repo.saveProfile({ ...p, cutActive: false }), '✓ Secagem encerrada')) await ctx.reload();
   };
 
   const saveCheckin = async (weightKg: number, avgIntakeKcal: number | null) => {
     const ws = weekStart(today);
     const c = { weekStart: ws, weightKg, avgIntakeKcal };
-    await repo.upsertCheckin(c);
-    const checkins = [...data.checkins.filter((x) => x.weekStart !== ws), c];
-    if (p.cutActive) {
-      // re-saving this week's check-in starts again from the targets the week began with
-      const baseline =
-        p.cutBaseline?.weekStart === ws
-          ? p.cutBaseline
-          : { weekStart: ws, foodDeficitKcal: p.foodDeficitKcal, cardioWeeklyKcalTarget: p.cardioWeeklyKcalTarget ?? currentCutPlan(cutInputs(data, today)).cardioWeeklyKcal };
-      const i = cutInputs({ ...data, profile: { ...p, foodDeficitKcal: baseline.foodDeficitKcal, cardioWeeklyKcalTarget: baseline.cardioWeeklyKcalTarget } }, today, checkins);
-      const r = recalibrate(i, currentCutPlan(i));
-      await repo.saveProfile({
-        ...p, foodDeficitKcal: r.plan.foodDeficitKcal, cardioWeeklyKcalTarget: r.plan.cardioWeeklyKcal,
-        intakeTargetKcal: r.plan.intakeTargetKcal, cutBaseline: baseline,
-      });
-      setMsgs(
-        r.changes.length
+    let notes: string[] = [];
+    const saved = await guarded(ctx, async () => {
+      await repo.upsertCheckin(c);
+      const checkins = [...data.checkins.filter((x) => x.weekStart !== ws), c];
+      if (p.cutActive) {
+        // re-saving this week's check-in starts again from the targets the week began with
+        const baseline =
+          p.cutBaseline?.weekStart === ws
+            ? p.cutBaseline
+            : { weekStart: ws, foodDeficitKcal: p.foodDeficitKcal, cardioWeeklyKcalTarget: p.cardioWeeklyKcalTarget ?? currentCutPlan(cutInputs(data, today)).cardioWeeklyKcal };
+        const i = cutInputs({ ...data, profile: { ...p, foodDeficitKcal: baseline.foodDeficitKcal, cardioWeeklyKcalTarget: baseline.cardioWeeklyKcalTarget } }, today, checkins);
+        const r = recalibrate(i, currentCutPlan(i));
+        await repo.saveProfile({
+          ...p, foodDeficitKcal: r.plan.foodDeficitKcal, cardioWeeklyKcalTarget: r.plan.cardioWeeklyKcal,
+          intakeTargetKcal: r.plan.intakeTargetKcal, cutBaseline: baseline,
+        });
+        notes = r.changes.length
           ? r.changes
-          : [r.status === 'insufficient_data' ? 'Check-in salvo. A recalibração começa com 3 pesagens.' : 'Check-in salvo. Você está no ritmo: metas mantidas.'],
-      );
-    } else {
-      setMsgs(['Check-in salvo.']);
-    }
-    await refreshSuggestion(repo);
+          : [r.status === 'insufficient_data' ? 'Check-in salvo. A recalibração começa com 3 pesagens.' : 'Check-in salvo. Você está no ritmo: metas mantidas.'];
+      } else {
+        notes = ['Check-in salvo.'];
+      }
+      await refreshSuggestion(repo);
+    }, '✓ Check-in salvo');
+    if (!saved) return;
+    setMsgs(notes);
     await ctx.reload();
   };
 
@@ -119,7 +121,7 @@ export function Cut({ ctx }: { ctx: Ctx }) {
   }
 }
 
-function CheckinCard({ ctx, onSave }: { ctx: Ctx; onSave: (w: number, intake: number | null) => void }) {
+function CheckinCard({ ctx, onSave }: { ctx: Ctx; onSave: (w: number, intake: number | null) => Promise<void> }) {
   const ws = weekStart(ctx.today());
   const existing = ctx.data.checkins.find((c) => c.weekStart === ws);
   const [w, setW] = useState(toInput(existing?.weightKg));

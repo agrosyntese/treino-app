@@ -8,17 +8,22 @@ import { Cut } from './screens/Cut';
 import { History } from './screens/History';
 import { Settings } from './screens/Settings';
 import { Today } from './screens/Today';
+import { Icon, type IconName } from './components/Icon';
+import { Toasts, useToasts } from './toast';
 import './app.css';
 
-export const TABS = ['Hoje', 'Secagem', 'Corpo', 'Histórico', 'Ajustes'] as const;
+export const TABS = ['Treino', 'Secagem', 'Corpo', 'Análise', 'Ajustes'] as const;
 export type Tab = (typeof TABS)[number];
+
+const TAB_ICON: Record<Tab, IconName> = { Treino: 'treino', Secagem: 'secagem', Corpo: 'corpo', Análise: 'analise', Ajustes: 'ajustes' };
 
 const REMINDER_TAB: Record<Reminder, Tab> = { checkin: 'Secagem', measurements: 'Corpo', backup: 'Ajustes' };
 
 export function App({ dbName, today }: { dbName?: string; today?: string }) {
-  const [tab, setTab] = useState<Tab>('Hoje');
+  const [tab, setTab] = useState<Tab>('Treino');
   const [repo, setRepo] = useState<Repo | null>(null);
   const [data, setData] = useState<AppData | null>(null);
+  const { toasts, notify, dismiss } = useToasts();
 
   useEffect(() => {
     void openRepo(dbName).then(async (r) => {
@@ -29,7 +34,7 @@ export function App({ dbName, today }: { dbName?: string; today?: string }) {
 
   const ctx: Ctx | null =
     repo && data
-      ? { repo, data, reload: async () => setData(await repo.load()), today: () => today ?? localDate(new Date()) }
+      ? { repo, data, reload: async () => setData(await repo.load()), today: () => today ?? localDate(new Date()), notify }
       : null;
 
   return (
@@ -44,17 +49,17 @@ export function App({ dbName, today }: { dbName?: string; today?: string }) {
         )}
         {ctx && (
           // kept mounted so an open workout (and its rest timer) survives tab switches
-          <div hidden={tab !== 'Hoje'}>
+          <div hidden={tab !== 'Treino'}>
             <Today ctx={ctx} />
           </div>
         )}
         {!ctx ? (
           <p class="muted">Carregando…</p>
-        ) : tab === 'Hoje' ? null : tab === 'Secagem' ? (
+        ) : tab === 'Treino' ? null : tab === 'Secagem' ? (
           <Cut ctx={ctx} />
         ) : tab === 'Corpo' ? (
           <Body ctx={ctx} />
-        ) : tab === 'Histórico' ? (
+        ) : tab === 'Análise' ? (
           <History ctx={ctx} />
         ) : tab === 'Ajustes' ? (
           <Settings ctx={ctx} />
@@ -65,10 +70,12 @@ export function App({ dbName, today }: { dbName?: string; today?: string }) {
       <nav class="tabbar">
         {TABS.map((t) => (
           <button key={t} type="button" class={t === tab ? 'tab active' : 'tab'} aria-current={t === tab} onClick={() => setTab(t)}>
+            <Icon name={TAB_ICON[t]} />
             {t}
           </button>
         ))}
       </nav>
+      <Toasts toasts={toasts} dismiss={dismiss} />
     </div>
   );
 }

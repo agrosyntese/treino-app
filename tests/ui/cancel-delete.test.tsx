@@ -52,7 +52,7 @@ test('a finished workout can be deleted from Histórico after confirming', async
   await repo.upsertSession(mkSession('B', '2026-12-16', { sets: mkSets('b1', [[50, 10]]) }));
   const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
   render(<App dbName={name} today="2026-12-17" />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Histórico' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Análise' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Apagar treino A de 15/12' }));
   expect(confirm).toHaveBeenCalledWith('Apagar o treino A de 15/12? Isso não pode ser desfeito.');
   await waitFor(() => expect(screen.getAllByTestId('session-row')).toHaveLength(1));
@@ -64,7 +64,7 @@ test('saying no keeps the workout in Histórico', async () => {
   await repo.upsertSession(mkSession('A', '2026-12-15', { sets: mkSets('a1', [[40, 8]]) }));
   vi.spyOn(window, 'confirm').mockReturnValue(false);
   render(<App dbName={name} today="2026-12-17" />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Histórico' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Análise' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Apagar treino A de 15/12' }));
   expect(screen.getAllByTestId('session-row')).toHaveLength(1);
   expect((await repo.load()).sessions).toHaveLength(1);

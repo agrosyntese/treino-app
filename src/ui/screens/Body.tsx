@@ -3,7 +3,8 @@ import { bodyReadings, vRatio } from '../../domain/body';
 import { formatNumber, parseDecimal } from '../../domain/numbers';
 import type { Measurement } from '../../domain/types';
 import { LineChart } from '../components/LineChart';
-import type { Ctx } from '../ctx';
+import { SaveButton } from '../components/SaveButton';
+import { guarded, type Ctx } from '../ctx';
 import { refreshSuggestion } from '../suggest';
 
 type Field = Exclude<keyof Measurement, 'date'>;
@@ -29,13 +30,17 @@ export function Body({ ctx, onSaved }: { ctx: Ctx; onSaved?: () => void }) {
 
   const save = async () => {
     const parsed = Object.fromEntries(FIELDS.map((f) => [f.key, parseDecimal(vals[f.key])])) as Record<Field, number | null>;
-    if (FIELDS.some((f) => parsed[f.key] === null || parsed[f.key]! <= 0)) return setErr('Preencha as 6 medidas em cm.');
+    if (FIELDS.some((f) => parsed[f.key] === null || parsed[f.key]! <= 0)) { setErr('Preencha as 6 medidas em cm.'); return false; }
     setErr('');
-    await ctx.repo.addMeasurement({ date: ctx.today(), ...(parsed as Record<Field, number>) });
+    const saved = await guarded(ctx, async () => {
+      await ctx.repo.addMeasurement({ date: ctx.today(), ...(parsed as Record<Field, number>) });
+      await refreshSuggestion(ctx.repo);
+    }, '✓ Medidas salvas');
+    if (!saved) return false;
     setVals(Object.fromEntries(FIELDS.map((f) => [f.key, ''])) as Record<Field, string>);
-    await refreshSuggestion(ctx.repo);
     await ctx.reload();
     onSaved?.();
+    return true;
   };
 
   const points = data.measurements.map((m) => ({ x: m.date, y: chart === 'ratio' ? vRatio(m) : m[chart] }));
@@ -62,7 +67,7 @@ export function Body({ ctx, onSaved }: { ctx: Ctx; onSaved?: () => void }) {
           </label>
         ))}
         {err && <p class="hint down">{err}</p>}
-        <button type="button" class="primary wide" onClick={save}>Salvar medidas</button>
+        <SaveButton label="Salvar medidas" onSave={save} />
       </section>
       {data.measurements.length > 0 && (
         <section class="card">
