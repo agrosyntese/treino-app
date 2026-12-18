@@ -162,7 +162,7 @@ export type AdjustFocus = { kind: 'leve' | 'pesado'; group: MuscleGroup } | { ki
 
 const LIMITS_REASON = 'Os exercícios já estão no limite de 2 a 5 séries.';
 /** pesado: the group could give sets, but every other group would pass 20/week or has no room on its exercises. */
-const NO_RECEIVER_REASON = 'Os outros músculos já estão perto de 20 séries por semana. Para reduzir, tire séries em Meus treinos ou diminua os dias seguidos.';
+const NO_RECEIVER_REASON = 'Nenhum outro músculo pode receber essas séries: os demais estão perto de 20 por semana, não têm exercício próprio ou já estão com 5 séries em cada exercício. Para reduzir, tire séries em Meus treinos ou diminua os dias seguidos.';
 
 /**
  * Análise → Sugerir ajuste: the same set mover as the goal suggestions, aimed at one finding.

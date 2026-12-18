@@ -81,7 +81,7 @@ test('pesado with no group left to receive (seed, 7 days in a row) says so inste
   const r = proposeAdjustment(SEED_WORKOUTS, { kind: 'pesado', group: 'peito' }, 7, NOW);
   expect(r).toEqual({
     suggestion: null,
-    reason: 'Os outros músculos já estão perto de 20 séries por semana. Para reduzir, tire séries em Meus treinos ou diminua os dias seguidos.',
+    reason: 'Nenhum outro músculo pode receber essas séries: os demais estão perto de 20 por semana, não têm exercício próprio ou já estão com 5 séries em cada exercício. Para reduzir, tire séries em Meus treinos ou diminua os dias seguidos.',
   });
 });
 
