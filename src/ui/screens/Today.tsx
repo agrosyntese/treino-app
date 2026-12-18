@@ -2,9 +2,9 @@ import { useEffect, useState } from 'preact/hooks';
 import { cardioForToday } from '../../domain/cardioPlan';
 import { formatNumber } from '../../domain/numbers';
 import { nextWorkout } from '../../domain/rotation';
-import { TRAINING_TIPS } from '../../domain/seed';
+import { trainingTips } from '../../domain/seed';
 import type { Session as SessionT, WorkoutId, WorkoutTemplate } from '../../domain/types';
-import { trainDaysInRow, workoutLetter } from '../../domain/workouts';
+import { sessionLabel, sessionLetter, trainDaysInRow, workoutLetter } from '../../domain/workouts';
 import { workoutMinutes } from '../../domain/workoutTime';
 import { SessionSummary } from '../components/SessionSummary';
 import { SuggestionCard } from '../components/SuggestionCard';
@@ -38,13 +38,16 @@ export function Today({ ctx }: { ctx: Ctx }) {
   if (!data.meta.onboarded) return <ProfileForm ctx={ctx} onboarding />;
 
   const history = data.sessions.filter((s) => s.endedAt);
+  const daysInRow = trainDaysInRow(data.profile);
 
   const today = ctx.today();
   const weight = latestWeight(data) ?? FALLBACK_WEIGHT;
   const cardioTarget = weeklyCardioTargetKcal(data, today);
 
   if (open) {
-    const workout = data.workouts.find((w) => w.id === open.workoutId)!;
+    // a workout deleted after the session began: the session still finishes, from its snapshot
+    const workout: WorkoutTemplate = data.workouts.find((w) => w.id === open.workoutId)
+      ?? { id: open.workoutId, name: open.workoutName ?? open.workoutId, focus: '', kcalLabel: '', exercises: [], cardioNote: '' };
     const others = data.sessions.filter((s) => s.id !== open.id);
     const cardio = cardioForToday(others, cardioTarget, open.date, weight, trainDaysInRow(data.profile));
     return (
@@ -52,6 +55,7 @@ export function Today({ ctx }: { ctx: Ctx }) {
         repo={repo}
         session={open}
         workout={workout}
+        label={sessionLabel(open, data.workouts)}
         history={history.filter((s) => s.id !== open.id)}
         notify={ctx.notify}
         cardioSuggestKm={(t) => cardio.kmByType[t]}
@@ -82,12 +86,13 @@ export function Today({ ctx }: { ctx: Ctx }) {
 
   const next = nextWorkout(data.sessions, today, data.workouts, trainDaysInRow(data.profile));
   const chosen = data.workouts.find((w) => w.id === (pick ?? next.workoutId))!;
+  const chosenLetter = workoutLetter(data.workouts, chosen.id) ?? chosen.id;
   const doneToday = history.filter((s) => s.date === today);
 
   const start = async () => {
     const s: SessionT = {
       id: newId(), workoutId: chosen.id,
-      workoutLetter: workoutLetter(data.workouts, chosen.id) ?? chosen.id, workoutName: prettyName(chosen.name), date: ctx.today(), startedAt: new Date().toISOString(),
+      workoutLetter: chosenLetter, workoutName: prettyName(chosen.name), date: ctx.today(), startedAt: new Date().toISOString(),
       bodyWeightKg: latestWeight(data), sets: [],
     };
     await repo.upsertSession(s);
@@ -104,8 +109,8 @@ export function Today({ ctx }: { ctx: Ctx }) {
       {active && (
         <section class="hero">
           <div class="eyebrow">Treino em andamento</div>
-          <h2 class="hero-title">{(() => { const w = data.workouts.find((x) => x.id === active.workoutId); return w ? `${w.id} · ${prettyName(w.name)}` : `Treino ${active.workoutId}`; })()}</h2>
-          <button type="button" class="hero-btn" onClick={() => setOpen(active)}>{`Continuar treino ${active.workoutId}`}</button>
+          <h2 class="hero-title">{sessionLabel(active, data.workouts)}</h2>
+          <button type="button" class="hero-btn" onClick={() => setOpen(active)}>{`Continuar treino ${sessionLetter(active, data.workouts)}`}</button>
         </section>
       )}
       {summary && (
@@ -119,11 +124,11 @@ export function Today({ ctx }: { ctx: Ctx }) {
           })()}
         />
       )}
-      {doneToday.map((s) => <p key={s.id} class="hint up">Treino {s.workoutId} concluído hoje ✓</p>)}
+      {doneToday.map((s) => <p key={s.id} class="hint up">Treino {sessionLetter(s, data.workouts)} concluído hoje ✓</p>)}
       {!active && next.restSuggested && !override && !pick ? (
         <section class="card">
           <h2>Hoje é dia de descanso</h2>
-          <p class="muted">Você treinou 3 dias seguidos. Amanhã: Treino {next.workoutId}.</p>
+          <p class="muted">{`Você treinou ${daysInRow} ${daysInRow === 1 ? 'dia' : 'dias'} seguidos. Amanhã: Treino ${workoutLetter(data.workouts, next.workoutId) ?? next.workoutId}.`}</p>
           <button type="button" class="secondary wide" onClick={() => setOverride(true)}>Treinar mesmo assim</button>
         </section>
       ) : (
@@ -131,15 +136,17 @@ export function Today({ ctx }: { ctx: Ctx }) {
           <>
             <section class="hero">
               <div class="eyebrow">Treino de hoje</div>
-              <h2 class="hero-title">{`${chosen.id} · ${prettyName(chosen.name)}`}</h2>
+              <h2 class="hero-title">{`${chosenLetter} · ${prettyName(chosen.name)}`}</h2>
               <p class="hero-facts">{workoutFacts(chosen)}</p>
               <p class="hero-focus">{chosen.focus}</p>
-              <button type="button" class="hero-btn" onClick={start}>Começar treino</button>
+              {chosen.exercises.length === 0
+                ? <p class="hint">{`Adicione exercícios ao treino ${chosenLetter} em Ajustes`}</p>
+                : <button type="button" class="hero-btn" onClick={start}>Começar treino</button>}
             </section>
             <div class="picker picker-scroll" aria-label="Escolher outro treino">
               {data.workouts.map((w) => (
                 <button key={w.id} type="button" class={w.id === chosen.id ? 'chip active' : 'chip'} onClick={() => setPick(w.id)}>
-                  {`Treino ${w.id}`}
+                  {`Treino ${workoutLetter(data.workouts, w.id)}`}
                 </button>
               ))}
             </div>
@@ -148,7 +155,7 @@ export function Today({ ctx }: { ctx: Ctx }) {
       )}
       <section class="card">
         <h3>Notas</h3>
-        {TRAINING_TIPS.map((t) => <p key={t} class="muted">{t}</p>)}
+        {trainingTips(daysInRow).map((t) => <p key={t} class="muted">{t}</p>)}
       </section>
     </div>
   );

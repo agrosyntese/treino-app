@@ -59,8 +59,9 @@ test('editor: changing the sets of a2 to 4 persists', async () => {
   const { name, repo } = await seeded(false);
   render(<App dbName={name} today="2026-12-17" />);
   fireEvent.click(await screen.findByRole('button', { name: 'Ajustes' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Abrir treino A' }));
   fireEvent.input(await screen.findByLabelText('Séries Supino Inclinado (Barra)'), { target: { value: '4' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Salvar treino A' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar treino' }));
   await waitFor(async () => expect((await repo.load()).workouts[0].exercises.find((e) => e.id === 'a2')!.sets).toBe(4));
 });
 
@@ -68,9 +69,10 @@ test('editor: a swapped exercise gets a new id so its history stays separate', a
   const { name, repo } = await seeded(false);
   render(<App dbName={name} today="2026-12-17" />);
   fireEvent.click(await screen.findByRole('button', { name: 'Ajustes' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Abrir treino A' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Trocar Supino Inclinado (Barra)' }));
   fireEvent.input(await screen.findByLabelText('Nome do exercício 2'), { target: { value: 'Supino Inclinado (Smith)' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Salvar treino A' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar treino' }));
   await waitFor(async () => {
     const ex = (await repo.load()).workouts[0].exercises[1];
     expect(ex.name).toBe('Supino Inclinado (Smith)');

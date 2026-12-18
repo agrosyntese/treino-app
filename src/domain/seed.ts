@@ -105,8 +105,9 @@ export const DEFAULT_PROFILE: Profile = {
   cardioWeeklyKcalTarget: null,
 };
 
-export const TRAINING_TIPS: string[] = [
+export const trainingTips = (daysInRow: number): string[] => [
   'Se no Treino C (perna) não conseguir fazer o cardio, troque para outro dia e ajuste a distância que não foi feita.',
   'A ideia é fazer 21 km de cardio por semana.',
-  'Treine 3 dias seguidos, descanse 1 e retorne de onde parou.',
+  `Treine ${daysInRow} ${daysInRow === 1 ? 'dia' : 'dias'} seguidos, descanse 1 e retorne de onde parou.`,
 ];
+export const TRAINING_TIPS: string[] = trainingTips(3);

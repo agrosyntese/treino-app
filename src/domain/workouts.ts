@@ -14,6 +14,11 @@ export function workoutLetter(workouts: WorkoutTemplate[], id: WorkoutId): strin
   return i < 0 ? null : (LETTERS[i] ?? String(i + 1));
 }
 
+/** Letter shown for a session: the one saved when it started, else the current one, else the raw id. */
+export function sessionLetter(s: Session, workouts: WorkoutTemplate[]): string {
+  return s.workoutLetter ?? workoutLetter(workouts, s.workoutId) ?? s.workoutId;
+}
+
 /** "B · Pull": from the snapshot, else the current letter and name, else "Treino <id>". */
 export function sessionLabel(s: Session, workouts: WorkoutTemplate[]): string {
   if (s.workoutLetter && s.workoutName) return `${s.workoutLetter} · ${s.workoutName}`;

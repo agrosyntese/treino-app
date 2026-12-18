@@ -2,6 +2,7 @@ import { sessionKcal, sessionMinutes } from '../../domain/energy';
 import { formatNumber, kcalRange } from '../../domain/numbers';
 import { SEED_WORKOUTS } from '../../domain/seed';
 import type { Session, WorkoutTemplate } from '../../domain/types';
+import { sessionLetter } from '../../domain/workouts';
 import { doneSetsPerGroup, groupLabel, groupSummary, sessionTonnage } from '../../domain/volume';
 import { clock } from '../screens/sessionLogic';
 
@@ -14,7 +15,7 @@ export function SessionSummary({ session, weightKg, workouts = SEED_WORKOUTS, ex
   const groups = groupSummary(doneSetsPerGroup([session], workouts, session.date, session.date));
   return (
     <section class="card">
-      <p class="eyebrow">Resumo do treino {session.workoutId}</p>
+      <p class="eyebrow">Resumo do treino {sessionLetter(session, workouts)}</p>
       <div class="stats">
         <div><span class="muted">Duração</span><strong>{clock(secs)}</strong></div>
         <div><span class="muted">Gasto estimado</span><strong>{`${formatNumber(lo)}–${formatNumber(hi)} kcal`}</strong></div>

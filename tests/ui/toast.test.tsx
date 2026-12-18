@@ -84,6 +84,7 @@ test('saving measurements, check-in and workout shows its toast', async () => {
   fireEvent.click(screen.getByRole('status'));
 
   fireEvent.click(screen.getByRole('button', { name: 'Ajustes' }));
-  fireEvent.click(await screen.findByRole('button', { name: 'Salvar treino A' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Abrir treino A' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Salvar treino' }));
   await waitFor(() => expect(screen.getByRole('status').textContent).toBe('✓ Treino salvo'));
 });

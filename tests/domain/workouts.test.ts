@@ -1,5 +1,5 @@
 import { SEED_WORKOUTS } from '../../src/domain/seed';
-import { MAX_WORKOUTS, sessionLabel, trainDaysInRow, workoutLetter } from '../../src/domain/workouts';
+import { MAX_WORKOUTS, sessionLabel, sessionLetter, trainDaysInRow, workoutLetter } from '../../src/domain/workouts';
 import { DEFAULT_PROFILE } from '../../src/domain/seed';
 import { mkSession } from '../helpers';
 
@@ -29,4 +29,10 @@ test('sessionLabel falls back to the current workout, then to the raw id', () =>
 test('trainDaysInRow defaults to 3', () => {
   expect(trainDaysInRow(DEFAULT_PROFILE)).toBe(3);
   expect(trainDaysInRow({ ...DEFAULT_PROFILE, trainDaysInRow: 5 })).toBe(5);
+});
+
+test('sessionLetter: snapshot first, then the current position, then the raw id', () => {
+  expect(sessionLetter(mkSession('B', '2026-12-01', { workoutLetter: 'D' }), SEED_WORKOUTS)).toBe('D');
+  expect(sessionLetter(mkSession('B', '2026-12-01'), SEED_WORKOUTS)).toBe('B');
+  expect(sessionLetter(mkSession('w-gone', '2026-12-01'), SEED_WORKOUTS)).toBe('w-gone');
 });

@@ -6,7 +6,7 @@ import { BackupCard } from '../components/BackupCard';
 import { SaveButton } from '../components/SaveButton';
 import { guarded, latestWeight, type Ctx } from '../ctx';
 import { refreshSuggestion } from '../suggest';
-import { WorkoutEditor } from './WorkoutEditor';
+import { DaysInRow, MyWorkouts } from './MyWorkouts';
 import { toInput } from './sessionLogic';
 
 const GOALS: Record<ShapeGoal, string> = { V: 'Shape em V (ombro/costas)', perna: 'Foco em perna', equilibrado: 'Equilibrado',
@@ -73,7 +73,8 @@ export function Settings({ ctx }: { ctx: Ctx }) {
     <div>
       <h1>Ajustes</h1>
       <ProfileForm ctx={ctx} />
-      <WorkoutEditor ctx={ctx} />
+      <MyWorkouts ctx={ctx} />
+      <DaysInRow ctx={ctx} />
       <BackupCard ctx={ctx} />
     </div>
   );

@@ -160,3 +160,20 @@ button.link.small { font-size: 13px; padding: 0; }
 .funit { flex: 0 0 auto; font-size: 15px; font-weight: 600; color: var(--muted); }
 .biset .fbtn { flex-basis: 48px; width: 48px; height: 52px; }
 .biset .frow { gap: 6px; }
+/* meus treinos */
+.wk { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.wk-badge { width: 36px; height: 36px; border-radius: 12px; background: var(--accent); color: #1a0d05; display: grid; place-items: center; font-weight: 900; font-size: 18px; }
+.wk-open { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; background: none; border: 0; padding: 0; color: var(--text); text-align: left; }
+.wk-name { font-weight: 800; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wk-facts { font-size: 13px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wk-actions { display: flex; gap: 6px; }
+.wk-actions .mini { min-width: 36px; min-height: 36px; padding: 6px 0; }
+.mini:disabled { opacity: 0.35; }
+.link.add { display: block; margin: 12px auto 0; color: var(--accent); font-weight: 800; }
+.link.back { margin: 0 0 6px; }
+.check { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; color: var(--muted); }
+.setting { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.days { display: flex; align-items: center; gap: 8px; }
+.days .sbtn { min-width: 44px; min-height: 44px; font-size: 22px; }
+.days-val { min-width: 28px; text-align: center; font-size: 22px; font-weight: 800; }
+.hist-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

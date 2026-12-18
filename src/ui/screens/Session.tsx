@@ -16,6 +16,8 @@ interface Props {
   repo: Repo;
   session: SessionT;
   workout: WorkoutTemplate;
+  /** header text such as "B · Pull"; defaults to the workout's own id and name */
+  label?: string;
   /** finished sessions (for load suggestions) */
   history: SessionT[];
   onFinish: (s: SessionT) => void;
@@ -40,7 +42,7 @@ function lastLine(s: LoadSuggestion): string | null {
   return s.last.weightKg === null ? `Última vez: ${reps}` : `Última vez: ${toInput(s.last.weightKg)} kg · ${reps}`;
 }
 
-export function Session({ repo, session: initial, workout, history, onFinish, onDiscard, onReplaceExercise, cardioSuggestKm, cardioHint, notify }: Props) {
+export function Session({ repo, session: initial, workout, label, history, onFinish, onDiscard, onReplaceExercise, cardioSuggestKm, cardioHint, notify }: Props) {
   const [session, setSession] = useState(initial);
   const [rest, setRest] = useState<{ key: number; seconds: number } | null>(null);
   const [now, setNow] = useState(Date.now());
@@ -266,7 +268,7 @@ export function Session({ repo, session: initial, workout, history, onFinish, on
     <div class="session">
       <header class="session-head">
         <div>
-          <div class="eyebrow">{`${workout.id} · ${workout.name}`}</div>
+          <div class="eyebrow">{label ?? `${workout.id} · ${workout.name}`}</div>
           <div class="progress-text">{`${doneSets} de ${totalSets} séries`}</div>
         </div>
         <div class="clock">{clock(elapsed)}</div>

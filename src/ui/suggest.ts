@@ -2,10 +2,21 @@ import { bodyReadings } from '../domain/body';
 import { daysBetween, localDate } from '../domain/dates';
 import { proposeSuggestion } from '../domain/suggestions';
 import type { Suggestion } from '../domain/types';
-import type { Repo } from '../storage/db';
+import type { AppData, Repo } from '../storage/db';
 
 const key = (s: Suggestion) => s.changes.map((c) => `${c.exerciseId}:${c.deltaSets}`).sort().join('|');
 const SNOOZE_DAYS = 28;
+
+/** A pending proposal that touches a workout which no longer exists is turned down (and `d` updated in place). */
+async function discardStale(repo: Repo, d: AppData): Promise<void> {
+  const ids = new Set(d.workouts.map((w) => w.id));
+  for (const s of d.suggestions) {
+    if (s.status === 'pending' && s.changes.some((c) => !ids.has(c.workoutId))) {
+      s.status = 'rejected';
+      await repo.upsertSuggestion(s);
+    }
+  }
+}
 
 /**
  * Proposes a structural change if none is pending. A proposal identical to one
@@ -13,6 +24,7 @@ const SNOOZE_DAYS = 28;
  */
 export async function refreshSuggestion(repo: Repo, now = new Date()): Promise<Suggestion | null> {
   const d = await repo.load();
+  await discardStale(repo, d);
   if (d.suggestions.some((s) => s.status === 'pending')) return null;
   const readings = bodyReadings(d.measurements, d.checkins, d.profile.cutActive, d.profile.vRatioTarget);
   const s = proposeSuggestion(d.workouts, d.profile.shapeGoal, readings, now.toISOString());

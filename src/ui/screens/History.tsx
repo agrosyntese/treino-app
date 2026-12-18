@@ -1,6 +1,7 @@
 import { addDays, weekStart } from '../../domain/dates';
 import { sessionKcal, sessionMinutes } from '../../domain/energy';
 import { formatNumber, kcalRange } from '../../domain/numbers';
+import { sessionLabel, sessionLetter } from '../../domain/workouts';
 import { doneSetsPerGroup, groupLabel, groupSummary, sessionTonnage, weeklyTonnage } from '../../domain/volume';
 import { LineChart } from '../components/LineChart';
 import { latestWeight, type Ctx } from '../ctx';
@@ -39,19 +40,20 @@ export function History({ ctx }: { ctx: Ctx }) {
         {sessions.map((s) => {
           const [lo, hi] = kcalRange(sessionKcal(s, w).total);
           const secs = Math.round(sessionMinutes(s) * 60);
+          const letter = sessionLetter(s, data.workouts);
           return (
             <div key={s.id} class="hist-row" data-testid="session-row">
               <strong>{ddmm(s.date)}</strong>
-              <span>Treino {s.workoutId}</span>
+              <span class="hist-label">{sessionLabel(s, data.workouts)}</span>
               <span class="muted">{clock(secs)}</span>
               <span>{formatNumber(sessionTonnage(s))} kg</span>
               <span class="muted">{formatNumber(lo)}–{formatNumber(hi)} kcal</span>
               <button
                 type="button"
                 class="mini danger"
-                aria-label={`Apagar treino ${s.workoutId} de ${ddmm(s.date)}`}
+                aria-label={`Apagar treino ${letter} de ${ddmm(s.date)}`}
                 onClick={async () => {
-                  if (!window.confirm(`Apagar o treino ${s.workoutId} de ${ddmm(s.date)}? Isso não pode ser desfeito.`)) return;
+                  if (!window.confirm(`Apagar o treino ${letter} de ${ddmm(s.date)}? Isso não pode ser desfeito.`)) return;
                   await ctx.repo.deleteSession(s.id);
                   await ctx.reload();
                 }}
