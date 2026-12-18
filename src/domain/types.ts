@@ -1,4 +1,5 @@
-export type WorkoutId = 'A' | 'B' | 'C';
+/** Internal code. v1 data uses 'A'/'B'/'C'; the displayed letter comes from position. */
+export type WorkoutId = string;
 export type MuscleGroup =
   | 'peito' | 'costas' | 'ombro_frontal' | 'ombro_lateral' | 'ombro_posterior'
   | 'biceps' | 'triceps' | 'quadriceps' | 'posteriores' | 'gluteos' | 'panturrilha' | 'lombar' | 'abdomen';
@@ -54,6 +55,9 @@ export interface CardioLog { type: CardioType; km: number; minutes?: number; }
 export interface Session {
   id: string;
   workoutId: WorkoutId;
+  /** letter and name of the workout when the session started (survives reorder/delete) */
+  workoutLetter?: string;
+  workoutName?: string;
   /** YYYY-MM-DD, local, day the session started */
   date: string;
   startedAt: string;
@@ -63,7 +67,7 @@ export interface Session {
   cardio?: CardioLog;
 }
 
-export type ShapeGoal = 'V' | 'perna' | 'equilibrado';
+export type ShapeGoal = 'V' | 'perna' | 'equilibrado' | 'peitoral' | 'bracos' | 'gluteo_posterior';
 
 export interface Profile {
   sex: 'M' | 'F';
@@ -72,6 +76,8 @@ export interface Profile {
   goalWeightKg: number | null;
   shapeGoal: ShapeGoal;
   vRatioTarget: number;
+  /** how many days in a row the user trains before resting (default 3) */
+  trainDaysInRow?: number;
   cutActive: boolean;
   foodDeficitKcal: number;
   cardioWeeklyKcalTarget: number | null;

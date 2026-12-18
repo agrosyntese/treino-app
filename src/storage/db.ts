@@ -4,7 +4,7 @@ import type { Measurement, Profile, Session, Suggestion, WeeklyCheckin, WorkoutT
 
 export interface AppMeta { lastBackupAt: string | null; onboarded: boolean; }
 export interface AppData {
-  version: 1;
+  version: 1 | 2;
   profile: Profile;
   workouts: WorkoutTemplate[];
   sessions: Session[];
@@ -68,7 +68,7 @@ export async function openRepo(dbName = 'treino'): Promise<Repo> {
         await db.put('kv', clone(DEFAULT_META), 'meta');
       }
       return {
-        version: 1,
+        version: 2,
         profile: await getKv('profile', clone(DEFAULT_PROFILE)),
         workouts: await getKv('workouts', clone(SEED_WORKOUTS)),
         sessions: (await db.getAll('sessions')).sort((a, b) => (a.date + a.startedAt).localeCompare(b.date + b.startedAt)),

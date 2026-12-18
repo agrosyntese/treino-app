@@ -4,6 +4,7 @@ import { formatNumber } from '../../domain/numbers';
 import { nextWorkout } from '../../domain/rotation';
 import { TRAINING_TIPS } from '../../domain/seed';
 import type { Session as SessionT, WorkoutId, WorkoutTemplate } from '../../domain/types';
+import { workoutLetter } from '../../domain/workouts';
 import { workoutMinutes } from '../../domain/workoutTime';
 import { SessionSummary } from '../components/SessionSummary';
 import { SuggestionCard } from '../components/SuggestionCard';
@@ -85,7 +86,8 @@ export function Today({ ctx }: { ctx: Ctx }) {
 
   const start = async () => {
     const s: SessionT = {
-      id: newId(), workoutId: chosen.id, date: ctx.today(), startedAt: new Date().toISOString(),
+      id: newId(), workoutId: chosen.id,
+      workoutLetter: workoutLetter(data.workouts, chosen.id) ?? chosen.id, workoutName: prettyName(chosen.name), date: ctx.today(), startedAt: new Date().toISOString(),
       bodyWeightKg: latestWeight(data), sets: [],
     };
     await repo.upsertSession(s);

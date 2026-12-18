@@ -7,6 +7,9 @@ export const GOAL_TARGETS: Record<ShapeGoal, Partial<Record<MuscleGroup, number>
   V: { costas: 10, ombro_lateral: 9, ombro_posterior: 7 },
   perna: { quadriceps: 13, posteriores: 12, panturrilha: 8 },
   equilibrado: { peito: 8, costas: 8, ombro_lateral: 8, quadriceps: 8, posteriores: 8, panturrilha: 5 },
+  peitoral: {}, // filled in Task 8
+  bracos: {},
+  gluteo_posterior: {},
 };
 
 /** A group can give sets only while it stays at or above its floor. abdomen, lombar, gluteos never donate. */
@@ -24,7 +27,9 @@ const LABEL: Record<MuscleGroup, string> = {
   biceps: 'bíceps', triceps: 'tríceps', quadriceps: 'quadríceps', posteriores: 'posteriores', gluteos: 'glúteos',
   panturrilha: 'panturrilha', lombar: 'lombar', abdomen: 'abdômen',
 };
-const GOAL_LABEL: Record<ShapeGoal, string> = { V: 'Objetivo V', perna: 'Foco em perna', equilibrado: 'Equilibrado' };
+const GOAL_LABEL: Record<ShapeGoal, string> = { V: 'Objetivo V', perna: 'Foco em perna', equilibrado: 'Equilibrado',
+  peitoral: 'Peitoral', bracos: 'Braços', gluteo_posterior: 'Glúteo e posterior',
+};
 
 const READING_NEED: Partial<Record<string, Partial<Record<MuscleGroup, number>>>> = {
   v_stalled: { costas: 2, ombro_lateral: 1 },

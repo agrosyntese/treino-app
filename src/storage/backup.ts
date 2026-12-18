@@ -1,4 +1,5 @@
 import { localDate } from '../domain/dates';
+import { MAX_WORKOUTS } from '../domain/workouts';
 import type { AppData, Repo } from './db';
 
 export interface BackupFile { filename: string; json: string; }
@@ -7,7 +8,7 @@ export type ParseResult = { ok: true; data: AppData } | { ok: false; error: stri
 const INVALID = 'Arquivo inválido: não é um backup do app.';
 
 export function serializeBackup(d: AppData, now: Date): BackupFile {
-  return { filename: `treino-backup-${localDate(now)}.json`, json: JSON.stringify(d) };
+  return { filename: `treino-backup-${localDate(now)}.json`, json: JSON.stringify({ ...d, version: 2 }) };
 }
 
 export function parseBackup(json: string): ParseResult {
@@ -19,7 +20,7 @@ export function parseBackup(json: string): ParseResult {
   }
   const o = x as Partial<AppData> | null;
   if (!o || typeof o !== 'object') return { ok: false, error: INVALID };
-  if (o.version !== 1) return { ok: false, error: 'Backup de uma versão diferente do app.' };
+  if (o.version !== 1 && o.version !== 2) return { ok: false, error: 'Backup de uma versão diferente do app.' };
   const arrays = ['workouts', 'sessions', 'checkins', 'measurements', 'suggestions'] as const;
   if (!o.profile || typeof o.profile !== 'object' || !o.meta || typeof o.meta !== 'object' || arrays.some((k) => !Array.isArray(o[k]))) {
     return { ok: false, error: 'Backup incompleto: faltam dados.' };
@@ -27,9 +28,9 @@ export function parseBackup(json: string): ParseResult {
   const str = (x: unknown) => typeof x === 'string' && x.length > 0;
   const num = (x: unknown) => typeof x === 'number' && Number.isFinite(x);
   const d = o as AppData;
-  const ids = new Set(d.workouts.map((w) => (w as { id?: unknown })?.id));
+  const ids = d.workouts.map((w) => (w as { id?: unknown })?.id);
   const valid =
-    ['A', 'B', 'C'].every((id) => ids.has(id as never)) &&
+    ids.length >= 1 && ids.length <= MAX_WORKOUTS && ids.every(str) && new Set(ids).size === ids.length &&
     d.workouts.every((w) => Array.isArray(w.exercises)) &&
     d.sessions.every((s) => s && str(s.id) && str(s.date) && str(s.startedAt) && Array.isArray(s.sets)) &&
     d.checkins.every((c) => c && str(c.weekStart) && num(c.weightKg)) &&

@@ -1,8 +1,6 @@
 export { restAfter } from '../../domain/workoutTime';
 
-/** "PUSH" → "Push"; names the user typed in their own case stay as they are. */
-export const prettyName = (name: string) =>
-  name === name.toUpperCase() ? name.charAt(0) + name.slice(1).toLowerCase() : name;
+export { prettyName } from '../../domain/workouts';
 
 /** Text for a weight in an input: 42.5 → "42,5". */
 export const toInput = (n: number | null | undefined) => (n === null || n === undefined ? '' : String(n).replace('.', ','));

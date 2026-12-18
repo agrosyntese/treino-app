@@ -21,9 +21,29 @@ test('invalid JSON is rejected with a message', () => {
   expect(parseBackup('{oops')).toEqual({ ok: false, error: 'Arquivo inválido: não é um backup do app.' });
 });
 
+test('serializeBackup writes version 2', async () => {
+  const { data } = await sample();
+  expect(JSON.parse(serializeBackup(data, new Date(2026, 11, 17, 9)).json).version).toBe(2);
+});
+
+test('a v1 backup file still imports', async () => {
+  const { data } = await sample();
+  expect(parseBackup(JSON.stringify({ ...data, version: 1 })).ok).toBe(true);
+});
+
+test('a backup with 7 workouts or duplicate ids is refused', async () => {
+  const { data } = await sample();
+  const w = (id: string) => ({ ...data.workouts[0]!, id });
+  const seven = ['A', 'B', 'C', 'D', 'E', 'F', 'G'].map(w);
+  expect(parseBackup(JSON.stringify({ ...data, workouts: seven })).ok).toBe(false);
+  expect(parseBackup(JSON.stringify({ ...data, workouts: [w('A'), w('A')] })).ok).toBe(false);
+  expect(parseBackup(JSON.stringify({ ...data, workouts: [] })).ok).toBe(false);
+  expect(parseBackup(JSON.stringify({ ...data, workouts: [w('A'), w('x2')] })).ok).toBe(true);
+});
+
 test('other versions or missing collections are rejected', async () => {
   const { data } = await sample();
-  expect(parseBackup(JSON.stringify({ ...data, version: 2 })).ok).toBe(false);
+  expect(parseBackup(JSON.stringify({ ...data, version: 3 })).ok).toBe(false);
   const { sessions: _s, ...noSessions } = data;
   expect(parseBackup(JSON.stringify(noSessions)).ok).toBe(false);
 });

@@ -7,7 +7,7 @@ const name = () => `test-db-${Date.now()}-${k++}`;
 test('first load seeds A/B/C and the default profile', async () => {
   const repo = await openRepo(name());
   const d = await repo.load();
-  expect(d.version).toBe(1);
+  expect(d.version).toBe(2);
   expect(d.workouts.map((w) => w.id)).toEqual(['A', 'B', 'C']);
   expect(d.profile.vRatioTarget).toBe(1.6);
   expect(d.meta).toEqual({ lastBackupAt: null, onboarded: false });

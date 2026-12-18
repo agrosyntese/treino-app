@@ -9,7 +9,9 @@ import { refreshSuggestion } from '../suggest';
 import { WorkoutEditor } from './WorkoutEditor';
 import { toInput } from './sessionLogic';
 
-const GOALS: Record<ShapeGoal, string> = { V: 'Shape em V (ombro/costas)', perna: 'Foco em perna', equilibrado: 'Equilibrado' };
+const GOALS: Record<ShapeGoal, string> = { V: 'Shape em V (ombro/costas)', perna: 'Foco em perna', equilibrado: 'Equilibrado',
+  peitoral: 'Peitoral', bracos: 'Braços', gluteo_posterior: 'Glúteo e posterior',
+};
 
 export function ProfileForm({ ctx, onboarding }: { ctx: Ctx; onboarding?: boolean }) {
   const p = ctx.data.profile;
