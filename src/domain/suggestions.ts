@@ -1,16 +1,31 @@
 import type { BodyReading } from './body';
 import { MUSCLE_GROUPS, type MuscleGroup, type ShapeGoal, type StructuralChange, type Suggestion, type WorkoutTemplate } from './types';
-import { plannedSetsPerGroup } from './volume';
+import { trainingDaysPerWeek } from './rotation';
+import { plannedSetsPerGroup, weeklySetsPerGroup } from './volume';
 
-/** Minimum sets per cycle (A+B+C) on each primary group, per goal. */
+/** Minimum weekly sets on each primary group, per goal (each at most 20). */
 export const GOAL_TARGETS: Record<ShapeGoal, Partial<Record<MuscleGroup, number>>> = {
-  V: { costas: 10, ombro_lateral: 9, ombro_posterior: 7 },
-  perna: { quadriceps: 13, posteriores: 12, panturrilha: 8 },
-  equilibrado: { peito: 8, costas: 8, ombro_lateral: 8, quadriceps: 8, posteriores: 8, panturrilha: 5 },
-  peitoral: {}, // filled in Task 8
-  bracos: {},
-  gluteo_posterior: {},
+  V: { costas: 18, ombro_lateral: 16, ombro_posterior: 12 },
+  perna: { quadriceps: 20, posteriores: 20, panturrilha: 14 },
+  equilibrado: { peito: 14, costas: 14, ombro_lateral: 14, quadriceps: 14, posteriores: 14, panturrilha: 9 },
+  peitoral: { peito: 20, triceps: 12 },
+  bracos: { biceps: 20, triceps: 20 },
+  gluteo_posterior: { gluteos: 20, posteriores: 20 },
 };
+
+/** A typical exercise to add when a target group has no exercise with it as the primary group. */
+export const FOCUS_EXAMPLES: Partial<Record<MuscleGroup, string>> = {
+  gluteos: 'Elevação pélvica', biceps: 'Rosca direta', triceps: 'Tríceps testa', peito: 'Supino reto', costas: 'Remada curvada',
+  quadriceps: 'Cadeira extensora', posteriores: 'Mesa flexora', panturrilha: 'Panturrilha em pé',
+  ombro_lateral: 'Elevação lateral', ombro_posterior: 'Crucifixo inverso',
+};
+
+export function missingFocus(workouts: WorkoutTemplate[], goal: ShapeGoal): { group: MuscleGroup; example: string }[] {
+  const primary = new Set(workouts.flatMap((w) => w.exercises.map((e) => e.groups[0])));
+  return (Object.keys(GOAL_TARGETS[goal]) as MuscleGroup[])
+    .filter((g) => !primary.has(g) && FOCUS_EXAMPLES[g])
+    .map((g) => ({ group: g, example: FOCUS_EXAMPLES[g]! }));
+}
 
 /** A group can give sets only while it stays at or above its floor. abdomen, lombar, gluteos never donate. */
 export const DONOR_FLOORS: Partial<Record<MuscleGroup, number>> = {
@@ -22,12 +37,12 @@ const MAX_MOVES = 3;
 const MIN_SETS = 2;
 const MAX_SETS = 5;
 
-const LABEL: Record<MuscleGroup, string> = {
+export const LABEL: Record<MuscleGroup, string> = {
   peito: 'peito', costas: 'costas', ombro_frontal: 'ombro frontal', ombro_lateral: 'ombro lateral', ombro_posterior: 'ombro posterior',
   biceps: 'bíceps', triceps: 'tríceps', quadriceps: 'quadríceps', posteriores: 'posteriores', gluteos: 'glúteos',
   panturrilha: 'panturrilha', lombar: 'lombar', abdomen: 'abdômen',
 };
-const GOAL_LABEL: Record<ShapeGoal, string> = { V: 'Objetivo V', perna: 'Foco em perna', equilibrado: 'Equilibrado',
+export const GOAL_LABEL: Record<ShapeGoal, string> = { V: 'Shape em V', perna: 'Foco em perna', equilibrado: 'Equilibrado',
   peitoral: 'Peitoral', bracos: 'Braços', gluteo_posterior: 'Glúteo e posterior',
 };
 
@@ -38,17 +53,20 @@ const READING_NEED: Partial<Record<string, Partial<Record<MuscleGroup, number>>>
   'lagging:panturrilha': { panturrilha: 2 },
 };
 
-export function proposeSuggestion(workouts: WorkoutTemplate[], goal: ShapeGoal, readings: BodyReading[], now: string): Suggestion | null {
-  const planned = plannedSetsPerGroup(workouts);
-  const counts = { ...planned };
-  const need: Partial<Record<MuscleGroup, number>> = {};
+export function proposeSuggestion(workouts: WorkoutTemplate[], goal: ShapeGoal, readings: BodyReading[], now: string, daysInRow = 3): Suggestion | null {
+  if (workouts.length === 0) return null;
+  const planned = weeklySetsPerGroup(workouts, daysInRow);
+  const counts = plannedSetsPerGroup(workouts); // per-cycle primary sets, for the donor floors
+  const freq = trainingDaysPerWeek(daysInRow) / workouts.length; // times each workout runs per week
+  const fmt = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
+    const need: Partial<Record<MuscleGroup, number>> = {};
   const why: string[] = [];
 
   for (const [g, target] of Object.entries(GOAL_TARGETS[goal]) as [MuscleGroup, number][]) {
     const gap = target - planned[g];
     if (gap > 0) {
-      need[g] = gap;
-      why.push(`${GOAL_LABEL[goal]}: ${LABEL[g]} ${planned[g]} de ${target} séries/ciclo.`);
+      need[g] = Math.ceil(gap / freq);
+      why.push(`${GOAL_LABEL[goal]}: ${LABEL[g]} ${fmt(planned[g])} de ${target} séries/semana.`);
     }
   }
   for (const r of readings) {

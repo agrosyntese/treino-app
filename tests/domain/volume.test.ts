@@ -1,5 +1,6 @@
-import { tonnage, sessionTonnage, weeklyTonnage, plannedSetsPerGroup, doneSetsPerGroup } from '../../src/domain/volume';
+import { tonnage, sessionTonnage, weeklyTonnage, plannedSetsPerGroup, doneSetsPerGroup, weeklySetsPerGroup } from '../../src/domain/volume';
 import { SEED_WORKOUTS } from '../../src/domain/seed';
+import type { ExerciseTemplate, MuscleGroup, WorkoutTemplate } from '../../src/domain/types';
 import { mkSession, mkSets } from '../helpers';
 
 test('tonnage = Σ weight × reps', () => {
@@ -34,4 +35,22 @@ test('done sets per primary group in a date range', () => {
   expect(r.ombro_frontal).toBe(2);
   expect(r.peito).toBe(1);
   expect(r.costas).toBe(0);
+});
+
+const mkEx = (id: string, groups: MuscleGroup[], sets: number): ExerciseTemplate =>
+  ({ id, name: id, kind: 'weighted', sets, repMin: 8, repMax: 12, groups, incrementKg: 2.5 }) as ExerciseTemplate;
+const mkW = (id: string, exercises: ExerciseTemplate[]): WorkoutTemplate =>
+  ({ id, name: id, focus: '', kcalLabel: '', exercises, cardioNote: '' }) as WorkoutTemplate;
+
+test('weeklySetsPerGroup counts secondary groups at half', () => {
+  const ws = [mkW('A', [mkEx('x1', ['peito', 'triceps'], 4)]), mkW('B', [mkEx('x2', ['costas', 'biceps'], 3)])];
+  const r = weeklySetsPerGroup(ws, 3);
+  expect(r.peito).toBeCloseTo(10.5);
+  expect(r.triceps).toBeCloseTo(5.25);
+  expect(r.costas).toBeCloseTo(7.875);
+  expect(r.biceps).toBeCloseTo(3.9375);
+});
+test('weeklySetsPerGroup: empty workouts count in N', () => {
+  const ws = [mkW('A', [mkEx('x1', ['peito'], 4)]), mkW('B', [])];
+  expect(weeklySetsPerGroup(ws, 3).peito).toBeCloseTo(10.5);
 });

@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/preact';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/preact';
 import { vi } from 'vitest';
 
 vi.mock('../../src/ui/device', () => ({ restEndAlert: vi.fn(), primeAudio: vi.fn(), acquireWakeLock: vi.fn(async () => () => {}) }));
@@ -49,8 +49,7 @@ test('changing the goal to perna creates a suggestion', async () => {
   const { name, repo } = await seeded(false);
   render(<App dbName={name} today="2026-12-17" />);
   fireEvent.click(await screen.findByRole('button', { name: 'Ajustes' }));
-  fireEvent.change(await screen.findByLabelText('Objetivo de shape'), { target: { value: 'perna' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Salvar perfil' }));
+  fireEvent.click(await screen.findByRole('radio', { name: 'Foco em perna' }));
   await waitFor(async () => expect((await repo.load()).suggestions.filter((s) => s.status === 'pending')).toHaveLength(1));
   expect((await repo.load()).suggestions[0].reason).toContain('Foco em perna');
 });
@@ -91,4 +90,16 @@ test('Histórico lists sessions newest first with tonnage', async () => {
   expect(rows[0].textContent).toContain('15/12');
   expect(rows[0].textContent).toContain('500 kg');
   expect(rows[1].textContent).toContain('640 kg');
+});
+
+test('choosing Glúteo e posterior shows the proposal and the missing-focus notice under the selector', async () => {
+  const { name, repo } = await seeded(false);
+  // on the seed at 3 days in a row posteriores already pass 20/week (secondaries count), so train fewer days to leave a gap
+  await repo.saveProfile({ ...(await repo.load()).profile, trainDaysInRow: 1 });
+  render(<App dbName={name} today="2026-12-17" />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Ajustes' }));
+  const group = await screen.findByRole('radiogroup', { name: 'Objetivo de shape' });
+  fireEvent.click(within(group).getByRole('radio', { name: 'Glúteo e posterior' }));
+  expect(await screen.findByRole('button', { name: 'Aplicar' })).toBeTruthy();
+  expect(screen.getByText(/Nenhum exercício com glúteos como foco nos seus treinos\. Para crescer isso, adicione um em Meus treinos \(ex\.: Elevação pélvica\)\./)).toBeTruthy();
 });

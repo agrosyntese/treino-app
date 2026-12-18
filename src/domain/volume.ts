@@ -1,4 +1,5 @@
 import { addDays } from './dates';
+import { trainingDaysPerWeek } from './rotation';
 import { MUSCLE_GROUPS, type MuscleGroup, type Session, type SetLog, type WorkoutTemplate } from './types';
 
 const zero = (): Record<MuscleGroup, number> => Object.fromEntries(MUSCLE_GROUPS.map((g) => [g, 0])) as Record<MuscleGroup, number>;
@@ -21,6 +22,23 @@ export function weeklyTonnage(sessions: Session[], weekStart: string): number {
 export function plannedSetsPerGroup(workouts: WorkoutTemplate[]): Record<MuscleGroup, number> {
   const r = zero();
   for (const w of workouts) for (const e of w.exercises) r[e.groups[0]] += e.sets;
+  return r;
+}
+
+/**
+ * Weekly sets per group: primary group counts 1 per set, each secondary 0.5,
+ * times how often each workout runs per week (trainingDaysPerWeek / workouts).
+ * Empty workouts count in N.
+ */
+export function weeklySetsPerGroup(workouts: WorkoutTemplate[], daysInRow: number): Record<MuscleGroup, number> {
+  const r = zero();
+  if (workouts.length === 0) return r;
+  const freq = trainingDaysPerWeek(daysInRow) / workouts.length;
+  for (const w of workouts) {
+    for (const e of w.exercises) {
+      e.groups.forEach((g, i) => { r[g] += e.sets * (i === 0 ? 1 : 0.5) * freq; });
+    }
+  }
   return r;
 }
 

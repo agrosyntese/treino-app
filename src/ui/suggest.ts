@@ -1,5 +1,6 @@
 import { bodyReadings } from '../domain/body';
 import { daysBetween, localDate } from '../domain/dates';
+import { trainDaysInRow } from '../domain/workouts';
 import { proposeSuggestion } from '../domain/suggestions';
 import type { Suggestion } from '../domain/types';
 import type { AppData, Repo } from '../storage/db';
@@ -27,7 +28,7 @@ export async function refreshSuggestion(repo: Repo, now = new Date()): Promise<S
   await discardStale(repo, d);
   if (d.suggestions.some((s) => s.status === 'pending')) return null;
   const readings = bodyReadings(d.measurements, d.checkins, d.profile.cutActive, d.profile.vRatioTarget);
-  const s = proposeSuggestion(d.workouts, d.profile.shapeGoal, readings, now.toISOString());
+  const s = proposeSuggestion(d.workouts, d.profile.shapeGoal, readings, now.toISOString(), trainDaysInRow(d.profile));
   if (!s) return null;
   const today = localDate(now);
   const recentlyRejected = d.suggestions.some(
