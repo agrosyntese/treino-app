@@ -13,6 +13,18 @@ import { refreshSuggestion } from '../suggest';
 import { toInput } from './sessionLogic';
 
 const fmtDate = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
+const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const monthYear = (d: string) => `${MONTHS[Number(d.slice(5, 7)) - 1]} de ${d.slice(0, 4)}`;
+
+function Steps() {
+  return (
+    <>
+      <div class="step"><div class="num">1</div><div><b>Você come um número fixo por dia</b><p>Quanto comer por dia para perder peso. Já conta o treino de musculação; o cardio é gasto extra, além disso. Só muda na próxima pesagem semanal.</p></div></div>
+      <div class="step"><div class="num">2</div><div><b>O cardio tem meta semanal</b><p>O app divide os km da semana pelos seus dias de treino e mostra na tela do treino. Outros cardios entram convertidos em km de corrida.</p></div></div>
+      <div class="step"><div class="num">3</div><div><b>Toda semana, um check-in</b><p>Peso de manhã, em jejum. Se estiver perdendo devagar ou rápido demais, o app ajusta a comida ou o cardio sozinho.</p></div></div>
+    </>
+  );
+}
 
 export function Cut({ ctx }: { ctx: Ctx }) {
   const { data, repo } = ctx;
@@ -21,9 +33,12 @@ export function Cut({ ctx }: { ctx: Ctx }) {
   const inputs = cutInputs(data, today);
   const [goal, setGoal] = useState(toInput(p.goalWeightKg));
   const [msgs, setMsgs] = useState<string[]>([]);
+  const goalKg = parseDecimal(goal);
+  const preview = goalKg !== null && goalKg > 0 ? initialCutPlan({ ...inputs, profile: { ...p, goalWeightKg: goalKg } }) : null;
 
   const start = async () => {
-    const goalWeightKg = parseDecimal(goal);
+    const goalWeightKg = goalKg;
+    if (!preview) return;
     const profile = { ...p, goalWeightKg };
     const plan = initialCutPlan({ ...inputs, profile });
     const saved = await guarded(ctx, () => repo.saveProfile({
@@ -82,12 +97,24 @@ export function Cut({ ctx }: { ctx: Ctx }) {
         <section class="card">
           <h2>Começar a secar</h2>
           <p class="muted">O app calcula sua meta de comida por dia e ajusta o cardio da semana para você perder entre 0,5% e 1% do peso por semana.</p>
-          <div class="step"><div class="num">1</div><div><b>Você come um número fixo por dia</b><p>Calculado pela sua taxa basal e pelo seu treino, menos uma parte para emagrecer.</p></div></div>
-          <div class="step"><div class="num">2</div><div><b>O cardio tem meta semanal</b><p>O app divide os km pelos treinos da semana e mostra na tela do treino.</p></div></div>
-          <div class="step"><div class="num">3</div><div><b>Toda semana, um check-in</b><p>Peso de manhã, em jejum. Se estiver perdendo devagar ou rápido demais, o app ajusta sozinho.</p></div></div>
+          <Steps />
           <label class="block">Peso meta (kg)<input inputMode="decimal" value={goal} onInput={(e) => setGoal((e.target as HTMLInputElement).value)} /></label>
-          <button type="button" class="primary wide" onClick={start}>Começar secagem</button>
+          {preview && (
+            <ul class="preview" role="list" aria-label="Prévia da secagem">
+              <li><span>Comer por dia</span><b>{`${formatNumber(preview.intakeTargetKcal)} kcal`}</b></li>
+              <li><span>Cardio por semana</span><b>{`${formatNumber(preview.cardioWeeklyKcal)} kcal · ~${formatNumber(kmForKcal('corrida', preview.cardioWeeklyKcal, inputs.weightKg), 0)} km de corrida`}</b></li>
+              <li><span>Ritmo</span><b>{`${formatNumber(preview.expectedLossKgPerWeek, 2)} kg por semana`}</b></li>
+              <li><span>Chegada prevista</span><b>{preview.goalDate ? monthYear(preview.goalDate) : 'meta acima do peso atual'}</b></li>
+            </ul>
+          )}
+          <button type="button" class="primary wide" disabled={!preview} onClick={start}>Começar secagem</button>
         </section>
+      )}
+      {p.cutActive && (
+        <details class="card">
+          <summary>Como funciona</summary>
+          <Steps />
+        </details>
       )}
       <CheckinCard key={data.checkins.length} ctx={ctx} onSave={saveCheckin} />
       <section class="card">
@@ -137,9 +164,10 @@ function CheckinCard({ ctx, onSave }: { ctx: Ctx; onSave: (w: number, intake: nu
   return (
     <section class="card">
       <h2>Check-in da semana</h2>
-      <p class="muted">Peso de manhã, em jejum. No FatSecret: Diário → Relatórios → média diária de calorias da semana.</p>
+      <p class="muted">Peso de manhã, em jejum.</p>
       <label class="block">Peso desta semana (kg)<input inputMode="decimal" value={w} onInput={(e) => setW((e.target as HTMLInputElement).value)} /></label>
       <label class="block">Média de kcal por dia (FatSecret)<input inputMode="numeric" placeholder="opcional" value={kcal} onInput={(e) => setKcal((e.target as HTMLInputElement).value)} /></label>
+      <p class="muted">Média de kcal por dia (opcional): no FatSecret, abra o Diário → Relatórios e copie a média da semana.</p>
       {err && <p class="hint down">{err}</p>}
       <SaveButton
         label="Salvar check-in"
