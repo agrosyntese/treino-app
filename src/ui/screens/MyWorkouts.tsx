@@ -35,9 +35,14 @@ export function MyWorkouts({ ctx }: { ctx: Ctx }) {
     return commit(next, '✓ Ordem salva');
   };
 
-  const remove = (i: number) => {
+  const remove = async (i: number) => {
     const w = ws[i];
     const letter = workoutLetter(ws, w.id);
+    const open = await ctx.repo.activeSession();
+    if (open && open.workoutId === w.id) {
+      ctx.notify(`Termine ou cancele o treino ${letter} em andamento antes de apagá-lo.`, 'error');
+      return;
+    }
     if (!window.confirm(`Apagar o treino ${letter} · ${prettyName(w.name)}? O histórico dele continua nas análises.`)) return;
     return commit(ws.filter((x) => x.id !== w.id), '✓ Treino apagado');
   };

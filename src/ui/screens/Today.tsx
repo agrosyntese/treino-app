@@ -85,7 +85,7 @@ export function Today({ ctx }: { ctx: Ctx }) {
   }
 
   const next = nextWorkout(data.sessions, today, data.workouts, trainDaysInRow(data.profile));
-  const chosen = data.workouts.find((w) => w.id === (pick ?? next.workoutId))!;
+  const chosen = data.workouts.find((w) => w.id === pick) ?? data.workouts.find((w) => w.id === next.workoutId) ?? data.workouts[0];
   const chosenLetter = workoutLetter(data.workouts, chosen.id) ?? chosen.id;
   const doneToday = history.filter((s) => s.date === today);
 

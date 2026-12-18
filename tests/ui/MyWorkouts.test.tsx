@@ -95,22 +95,45 @@ test('declining the delete confirmation keeps the workout', async () => {
   expect(cards()).toHaveLength(3);
 });
 
-test('deleting while a session is open lets it finish', async () => {
+test('deleting the workout of an open session is refused', async () => {
+  const { name, repo } = await seeded();
+  await repo.upsertSession(mkSession('B', '2026-12-17', { endedAt: undefined, workoutLetter: 'B', workoutName: 'Pull', sets: mkSets('b1', [[100, 5]]) }));
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+  await openSettings(name);
+  fireEvent.click(screen.getByRole('button', { name: 'Apagar treino B' }));
+  expect((await screen.findByRole('alert')).textContent).toBe('Termine ou cancele o treino B em andamento antes de apagá-lo.');
+  expect(confirm).not.toHaveBeenCalled();
+  expect(cards()).toHaveLength(3);
+  expect((await repo.load()).workouts).toHaveLength(3);
+  expect((await repo.activeSession())!.endedAt).toBeUndefined();
+});
+
+test('reordering during an open session is allowed and history keeps the snapshot label', async () => {
   const { name, repo } = await seeded();
   await repo.upsertSession(mkSession('B', '2026-12-17', { endedAt: undefined, workoutLetter: 'B', workoutName: 'Pull', sets: mkSets('b1', [[100, 5]]) }));
   vi.spyOn(window, 'confirm').mockReturnValue(true);
   await openSettings(name);
-  fireEvent.click(screen.getByRole('button', { name: 'Apagar treino B' }));
-  await waitFor(() => expect(cards()).toEqual(['A · Push', 'B · Legs']));
+  fireEvent.click(screen.getByRole('button', { name: 'Descer treino A' }));
+  await waitFor(() => expect(cards()).toEqual(['A · Pull', 'B · Push', 'C · Legs']));
   fireEvent.click(screen.getByRole('button', { name: 'Treino' }));
-  expect(await screen.findByText('B · Pull')).toBeTruthy();
-  fireEvent.click(await screen.findByRole('button', { name: 'Continuar treino B' }));
+  fireEvent.click(await screen.findByRole('button', { name: /^Continuar treino/ }));
   fireEvent.click(await screen.findByRole('button', { name: 'Finalizar treino' }));
-  await waitFor(async () => {
-    const s = (await repo.load()).sessions[0];
-    expect(s.endedAt).toBeTruthy();
-    expect(`${s.workoutLetter} · ${s.workoutName}`).toBe('B · Pull');
-  });
+  await waitFor(async () => expect((await repo.load()).sessions[0].endedAt).toBeTruthy());
+  fireEvent.click(screen.getByRole('button', { name: 'Análise' }));
+  expect((await screen.findAllByTestId('session-row'))[0].textContent).toContain('B · Pull');
+});
+
+test('deleting the workout picked on Treino does not break Treino', async () => {
+  const { name } = await seeded();
+  vi.spyOn(window, 'confirm').mockReturnValue(true);
+  render(<App dbName={name} today="2026-12-17" />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Treino C' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Ajustes' }));
+  await screen.findAllByTestId('workout-card');
+  fireEvent.click(screen.getByRole('button', { name: 'Apagar treino C' }));
+  await waitFor(() => expect(cards()).toHaveLength(2));
+  fireEvent.click(screen.getByRole('button', { name: 'Treino' }));
+  expect(await screen.findByRole('button', { name: 'Começar treino' })).toBeTruthy();
 });
 
 test('an empty workout cannot be started', async () => {
