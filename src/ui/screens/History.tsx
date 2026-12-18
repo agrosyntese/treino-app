@@ -4,7 +4,7 @@ import { formatNumber, kcalRange } from '../../domain/numbers';
 import { sessionLabel, sessionLetter } from '../../domain/workouts';
 import { doneSetsPerGroup, groupLabel, groupSummary, sessionTonnage, weeklyTonnage } from '../../domain/volume';
 import { LineChart } from '../components/LineChart';
-import { latestWeight, type Ctx } from '../ctx';
+import { guarded, latestWeight, type Ctx } from '../ctx';
 import { FALLBACK_WEIGHT } from '../cutView';
 import { clock } from './sessionLogic';
 
@@ -53,8 +53,7 @@ export function History({ ctx }: { ctx: Ctx }) {
                 aria-label={`Apagar treino ${letter} de ${ddmm(s.date)}`}
                 onClick={async () => {
                   if (!window.confirm(`Apagar o treino ${letter} de ${ddmm(s.date)}? Isso não pode ser desfeito.`)) return;
-                  await ctx.repo.deleteSession(s.id);
-                  await ctx.reload();
+                  if (await guarded(ctx, () => ctx.repo.deleteSession(s.id))) await ctx.reload();
                 }}
               >
                 Apagar

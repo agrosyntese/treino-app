@@ -47,7 +47,11 @@ test('bi-set: confirming a3 set 1 starts no rest and focuses a4 set 1', async ()
   fireEvent.click(screen.getByRole('button', { name: 'Ir para Supino Inclinado (Halter) série 1' }));
   fireEvent.input(screen.getByLabelText('Peso Supino Inclinado (Halter) série 1'), { target: { value: '24' } });
   fireEvent.click(screen.getByRole('button', { name: 'Confirmar Supino Inclinado (Halter) série 1' }));
-  await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Peso Elevação Lateral (Halter) série 1')));
+  // the partner's card gets the focus, not its input: no soft keyboard over the steppers and Concluir
+  const partner = () => screen.getByLabelText('Peso Elevação Lateral (Halter) série 1').closest('.focus-card') as HTMLElement;
+  await waitFor(() => expect(document.activeElement).toBe(partner()));
+  expect(partner().getAttribute('tabindex')).toBe('-1');
+  expect(document.activeElement?.tagName).not.toBe('INPUT');
   expect(screen.queryByText('1:30')).toBeNull();
 });
 

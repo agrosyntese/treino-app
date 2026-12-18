@@ -143,6 +143,9 @@ export function Analysis({ ctx }: { ctx: Ctx }) {
             </div>
           </div>
         ))}
+        {!cutActive && stalled > 0 && (
+          <p class="muted">Carga parada há 3 treinos: tente mudar a técnica, a faixa de repetições ou trocar o exercício.</p>
+        )}
       </section>
       <h2>Histórico</h2>
       <History ctx={ctx} />

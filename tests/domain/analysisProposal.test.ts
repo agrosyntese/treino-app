@@ -76,3 +76,18 @@ test('gluteos leve on seed returns no suggestion and the missing-focus reason', 
   expect(r).toEqual({ suggestion: null, reason: missingFocusText('gluteos', 'Elevação pélvica') });
   expect(r.reason).toBe('Nenhum exercício com glúteos como foco nos seus treinos. Para crescer isso, adicione um em Meus treinos (ex.: Elevação pélvica).');
 });
+
+test('pesado with no group left to receive (seed, 7 days in a row) says so instead of the 2-5 sets limit', () => {
+  const r = proposeAdjustment(SEED_WORKOUTS, { kind: 'pesado', group: 'peito' }, 7, NOW);
+  expect(r).toEqual({
+    suggestion: null,
+    reason: 'Os outros músculos já estão perto de 20 séries por semana. Para reduzir, tire séries em Meus treinos ou diminua os dias seguidos.',
+  });
+});
+
+test('pesado whose exercises are all at 2 sets still gives the 2-5 sets limit', () => {
+  const ws = [withSets({ a2: 2, a3: 2, a6: 2 })[0]]; // workout A alone: peito at 2 sets per exercise, nothing to give
+  const d = 7;
+  expect(weeklySetsPerGroup(ws, d).peito).toBeGreaterThan(20);
+  expect(proposeAdjustment(ws, { kind: 'pesado', group: 'peito' }, d, NOW)).toEqual({ suggestion: null, reason: 'Os exercícios já estão no limite de 2 a 5 séries.' });
+});

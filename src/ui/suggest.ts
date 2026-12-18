@@ -8,12 +8,18 @@ import type { AppData, Repo } from '../storage/db';
 const key = (s: Suggestion) => s.changes.map((c) => `${c.exerciseId}:${c.deltaSets}`).sort().join('|');
 const SNOOZE_DAYS = 28;
 
-/** A pending proposal that touches a workout which no longer exists is turned down (and `d` updated in place). */
+/** v1 proposals counted sets per cycle; their wording no longer matches the app. */
+const isV1 = (s: Suggestion) => s.reason.includes('séries/ciclo');
+
+/**
+ * Drops pending proposals that no longer apply (and updates `d` in place): one that touches a workout which no longer
+ * exists, or one left by v1. They are superseded, not rejected: no snooze, and not listed in History's "Ajustes sugeridos".
+ */
 export async function discardStale(repo: Repo, d: AppData): Promise<void> {
   const ids = new Set(d.workouts.map((w) => w.id));
   for (const s of d.suggestions) {
-    if (s.status === 'pending' && s.changes.some((c) => !ids.has(c.workoutId))) {
-      s.status = 'rejected';
+    if (s.status === 'pending' && (isV1(s) || s.changes.some((c) => !ids.has(c.workoutId)))) {
+      s.status = 'superseded';
       await repo.upsertSuggestion(s);
     }
   }

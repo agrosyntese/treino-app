@@ -2,7 +2,9 @@ import type { BodyReading } from './body';
 import { MUSCLE_GROUPS, type MuscleGroup, type ShapeGoal, type StructuralChange, type Suggestion, type WorkoutTemplate } from './types';
 import { trainingDaysPerWeek } from './rotation';
 import { plannedSetsPerGroup, weeklySetsPerGroup } from './volume';
-import { BALANCE_MIN_RATIO, HEAVY_ABOVE, LIGHT_BELOW, VERDICT_GROUPS, balance, verdict } from './analysis';
+import { BALANCE_MIN_RATIO, HEAVY_ABOVE, LABEL, LIGHT_BELOW, VERDICT_GROUPS, balance, verdict } from './analysis';
+
+export { LABEL };
 
 /** Minimum weekly sets on each primary group, per goal (each at most 20). */
 export const GOAL_TARGETS: Record<ShapeGoal, Partial<Record<MuscleGroup, number>>> = {
@@ -40,12 +42,9 @@ export const DONOR_FLOORS: Partial<Record<MuscleGroup, number>> = {
 const MAX_MOVES = 3;
 const MIN_SETS = 2;
 const MAX_SETS = 5;
+/** Slack for weekly sets that are fractions (e.g. 1,56 per set at 2 days in a row). */
+const EPS = 1e-9;
 
-export const LABEL: Record<MuscleGroup, string> = {
-  peito: 'peito', costas: 'costas', ombro_frontal: 'ombro frontal', ombro_lateral: 'ombro lateral', ombro_posterior: 'ombro posterior',
-  biceps: 'bíceps', triceps: 'tríceps', quadriceps: 'quadríceps', posteriores: 'posteriores', gluteos: 'glúteos',
-  panturrilha: 'panturrilha', lombar: 'lombar', abdomen: 'abdômen',
-};
 export const GOAL_LABEL: Record<ShapeGoal, string> = { V: 'Shape em V', perna: 'Foco em perna', equilibrado: 'Equilibrado',
   peitoral: 'Peitoral', bracos: 'Braços', gluteo_posterior: 'Glúteo e posterior',
 };
@@ -65,22 +64,30 @@ const workoutFreq = (workouts: WorkoutTemplate[], daysInRow: number) => training
 export function proposeSuggestion(workouts: WorkoutTemplate[], goal: ShapeGoal, readings: BodyReading[], now: string, daysInRow = 3): Suggestion | null {
   if (workouts.length === 0) return null;
   const planned = weeklySetsPerGroup(workouts, daysInRow);
+  // one set per cycle is `freq` sets a week
   const freq = workoutFreq(workouts, daysInRow);
   const need: Partial<Record<MuscleGroup, number>> = {};
   const why: string[] = [];
+  /** Sets per cycle a group can still receive and stay at or under 20/week, so accepting never makes it "pesado". */
+  const room = (g: MuscleGroup) => Math.max(0, Math.floor((HEAVY_ABOVE - planned[g]) / freq + EPS));
 
   for (const [g, target] of Object.entries(GOAL_TARGETS[goal]) as [MuscleGroup, number][]) {
     const gap = target - planned[g];
-    need[g] = gap > 0 ? Math.ceil(gap / freq) : 0; // listed even when met, so no goal group donates
-    if (gap > 0) {
-      why.push(`${GOAL_LABEL[goal]}: ${LABEL[g]} ${fmt(planned[g])} de ${target} séries/semana.`);
-    }
+    // a gap smaller than one set counts as met: one more set would overshoot the target
+    const n = gap > freq - EPS ? Math.min(Math.ceil(gap / freq - EPS), room(g)) : 0;
+    need[g] = n; // listed even when met, so no goal group donates
+    if (n > 0) why.push(`${GOAL_LABEL[goal]}: ${LABEL[g]} ${fmt(planned[g])} de ${target} séries/semana.`);
   }
   for (const r of readings) {
     const extra = READING_NEED[r.kind + (r.group ? `:${r.group}` : '')];
     if (!extra) continue;
-    for (const [g, n] of Object.entries(extra) as [MuscleGroup, number][]) need[g] = (need[g] ?? 0) + n;
-    why.push(r.text);
+    let used = false;
+    for (const [g, n] of Object.entries(extra) as [MuscleGroup, number][]) {
+      const have = need[g] ?? 0;
+      need[g] = have + Math.max(0, Math.min(n, room(g) - have));
+      if (need[g]! > 0) used = true;
+    }
+    if (used) why.push(r.text);
   }
   return redistribute(workouts, need, [], why, now);
 }
@@ -154,6 +161,8 @@ export function redistribute(
 export type AdjustFocus = { kind: 'leve' | 'pesado'; group: MuscleGroup } | { kind: 'balance'; weak: MuscleGroup; strong: MuscleGroup };
 
 const LIMITS_REASON = 'Os exercícios já estão no limite de 2 a 5 séries.';
+/** pesado: the group could give sets, but every other group would pass 20/week or has no room on its exercises. */
+const NO_RECEIVER_REASON = 'Os outros músculos já estão perto de 20 séries por semana. Para reduzir, tire séries em Meus treinos ou diminua os dias seguidos.';
 
 /**
  * Análise → Sugerir ajuste: the same set mover as the goal suggestions, aimed at one finding.
@@ -202,6 +211,7 @@ export function proposeAdjustment(
     const spare = floor === undefined ? 0
       : Math.min(plannedSetsPerGroup(workouts)[g] - floor, primary(g).reduce((n, e) => n + Math.max(0, e.sets - MIN_SETS), 0));
     let left = Math.min(MAX_MOVES, Math.ceil((weekly[g] - HEAVY_ABOVE) / freq), spare);
+    const canGive = left > 0;
     const lightest = VERDICT_GROUPS.filter((r) => r !== g && weekly[r] < HEAVY_ABOVE)
       .sort((a, b) => weekly[a] - weekly[b] || MUSCLE_GROUPS.indexOf(a) - MUSCLE_GROUPS.indexOf(b));
     for (const r of lightest) {
@@ -216,6 +226,7 @@ export function proposeAdjustment(
         left -= n;
       }
     }
+    if (canGive && Object.keys(need).length === 0) return { suggestion: null, reason: NO_RECEIVER_REASON };
     donors = [g];
     why = `Análise: ${LABEL[g]} pesado (${fmt(weekly[g])} séries/semana, máximo ${HEAVY_ABOVE}).`;
   }
@@ -228,6 +239,13 @@ export function proposeAdjustment(
     return { suggestion: null, reason: `${capitalize(LABEL[focus.group])}: os exercícios já estão no máximo de ${MAX_SETS} séries. Para crescer isso, adicione outro em Meus treinos (ex.: ${example}).` };
   }
   return { suggestion: null, reason: LIMITS_REASON };
+}
+
+/** Where a suggestion came from, read from the start of its reason: the goal (proposeSuggestion), Análise (proposeAdjustment) or anything else (e.g. a body reading). */
+export function suggestionSource(reason: string): 'goal' | 'analysis' | 'other' {
+  if (Object.values(GOAL_LABEL).some((l) => reason.startsWith(`${l}:`))) return 'goal';
+  if (reason.startsWith('Análise:') || reason.startsWith('Equilíbrio:')) return 'analysis';
+  return 'other';
 }
 
 export function applySuggestion(workouts: WorkoutTemplate[], s: Suggestion): WorkoutTemplate[] {

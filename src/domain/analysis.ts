@@ -1,7 +1,6 @@
 import { addDays } from './dates';
 import { formatNumber } from './numbers';
 import { MUSCLE_GROUPS, type ExerciseTemplate, type MuscleGroup, type Session, type SetLog, type WorkoutTemplate } from './types';
-import { groupLabel } from './volume';
 
 export type Verdict = 'leve' | 'adequado' | 'pesado';
 
@@ -14,6 +13,13 @@ export const LIGHT_BELOW = 10;
 export const HEAVY_ABOVE = 20;
 export const LONG_WORKOUT_MIN = 75;
 export const BALANCE_MIN_RATIO = 0.7;
+
+/** Group names as shown to the user (with accents). */
+export const LABEL: Record<MuscleGroup, string> = {
+  peito: 'peito', costas: 'costas', ombro_frontal: 'ombro frontal', ombro_lateral: 'ombro lateral', ombro_posterior: 'ombro posterior',
+  biceps: 'bíceps', triceps: 'tríceps', quadriceps: 'quadríceps', posteriores: 'posteriores', gluteos: 'glúteos',
+  panturrilha: 'panturrilha', lombar: 'lombar', abdomen: 'abdômen',
+};
 
 export function verdict(weeklySets: number): Verdict {
   if (weeklySets < LIGHT_BELOW) return 'leve';
@@ -96,12 +102,16 @@ export function analysisSummary(input: {
     const gap = v === 'leve' ? LIGHT_BELOW - input.weekly[g] : input.weekly[g] - HEAVY_ABOVE;
     if (!worst || gap > worst.gap) worst = { group: g, v, gap };
   }
-  if (worst) out.push(`${capitalize(groupLabel(worst.group))} ${worst.v} (${fmt(input.weekly[worst.group])}/semana)`);
+  if (worst) out.push(`${capitalize(LABEL[worst.group])} ${worst.v} (${fmt(input.weekly[worst.group])}/semana)`);
 
   const longest = input.minutes.reduce<{ letter: string; minutes: number } | null>((m, x) => (!m || x.minutes > m.minutes ? x : m), null);
   if (longest && longest.minutes > LONG_WORKOUT_MIN) out.push(`Treino ${longest.letter} longo (~${Math.round(longest.minutes)} min)`);
 
   if (!input.cutActive && input.stalled > 0) out.push(`${input.stalled} ${input.stalled === 1 ? 'exercício parado' : 'exercícios parados'}`);
+
+  // the most unbalanced pair, so the summary is never empty while Equilíbrio warns
+  const pair = balance(input.weekly).sort((x, y) => x.pct - y.pct)[0];
+  if (pair) out.push(`${capitalize(LABEL[pair.weak])} com ${pair.pct}% do trabalho de ${LABEL[pair.strong]} (mínimo ${Math.round(BALANCE_MIN_RATIO * 100)}%)`);
 
   return out.slice(0, 3);
 }

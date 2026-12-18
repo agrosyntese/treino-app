@@ -23,7 +23,7 @@ interface Props {
   onFinish: (s: SessionT) => void;
   /** called after an empty session is discarded */
   onDiscard?: () => void;
-  /** replaces the exercise at this position in the workout (kept for next time too) */
+  /** replaces the exercise at this position in the workout (kept for next time too); rejects when the save fails */
   onReplaceExercise?: (exIndex: number, ex: ExerciseTemplate) => Promise<void>;
   cardioSuggestKm?: (t: CardioType) => number;
   cardioHint?: string;
@@ -106,7 +106,7 @@ export function Session({ repo, session: initial, workout, label, history, onFin
     const secs = prev ? -1 : restAfter(workout, exIndex, setIndex); // a correction starts no rest
     await save({ ...session, sets }, () => {
       setPinned(nextPin);
-      if (secs === 0) focusNext.current = true; // bi-set: put the cursor in the partner's first field
+      if (secs === 0) focusNext.current = true; // bi-set: move the focus to the partner's card
       if (secs > 0) setRest({ key: Date.now(), seconds: secs });
       else if (secs === 0) setRest(null);
     });
@@ -163,7 +163,8 @@ export function Session({ repo, session: initial, workout, label, history, onFin
     const exId = focus ? workout.exercises[focus.exIndex]?.id : undefined;
     const el = focus && exId ? document.getElementById(`focus-${exId}-${focus.setIndex}`) : null;
     if (!el) return;
-    if (focusNext.current) (el.querySelector('input') as HTMLInputElement | null)?.focus();
+    // bi-set handover: focus the partner's card, not its input, so no soft keyboard covers the steppers and Concluir
+    if (focusNext.current) el.focus({ preventScroll: true });
     focusNext.current = false;
     if (typeof el.scrollIntoView === 'function') el.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }, [focusKey]);
@@ -179,7 +180,12 @@ export function Session({ repo, session: initial, workout, label, history, onFin
   const swap = async (exIndex: number, ex: ExerciseTemplate) => {
     const name = swapName.trim();
     if (!name || !onReplaceExercise) return;
-    await onReplaceExercise(exIndex, { ...ex, id: `${ex.id.split('-')[0]}-${newId().slice(0, 8)}`, name });
+    try {
+      await onReplaceExercise(exIndex, { ...ex, id: `${ex.id.split('-')[0]}-${newId().slice(0, 8)}`, name });
+    } catch {
+      notify?.(SAVE_ERROR, 'error'); // the panel stays open with the typed name, ready to try again
+      return;
+    }
     setSwapOpen(null);
   };
 

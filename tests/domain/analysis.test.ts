@@ -99,3 +99,21 @@ describe('analysisSummary', () => {
     expect(analysisSummary({ ...base, minutes: [{ letter: 'A', minutes: 75 }], stalled: 3, cutActive: true })).toEqual([]);
   });
 });
+
+describe('analysisSummary labels and balance', () => {
+  const base = { weekly: { ...zero(), peito: 14, costas: 14, ombro_lateral: 14, ombro_posterior: 14, biceps: 14, triceps: 14, quadriceps: 14, posteriores: 14, gluteos: 14, panturrilha: 14 }, minutes: [], stalled: 0, cutActive: false };
+  test('group names keep their accents, as in the rows', () => {
+    expect(analysisSummary({ ...base, weekly: { ...base.weekly, biceps: 5 } })).toEqual(['Bíceps leve (5/semana)']);
+    expect(analysisSummary({ ...base, weekly: { ...base.weekly, gluteos: 4 } })).toEqual(['Glúteos leve (4/semana)']);
+    expect(analysisSummary({ ...base, weekly: { ...base.weekly, quadriceps: 3 } })[0]).toBe('Quadríceps leve (3/semana)');
+  });
+  test('an imbalance is listed, so the summary is not empty when Equilíbrio warns', () => {
+    expect(analysisSummary({ ...base, weekly: { ...base.weekly, peito: 20, costas: 12 } })).toEqual(['Costas com 60% do trabalho de peito (mínimo 70%)']);
+  });
+  test('the imbalance line comes after the others and respects the 3-line limit', () => {
+    const two = analysisSummary({ ...base, weekly: { ...base.weekly, peito: 20, costas: 12, panturrilha: 5 }, minutes: [{ letter: 'A', minutes: 90 }] });
+    expect(two).toEqual(['Panturrilha leve (5/semana)', 'Treino A longo (~90 min)', 'Costas com 60% do trabalho de peito (mínimo 70%)']);
+    const out = analysisSummary({ ...base, weekly: { ...base.weekly, peito: 20, costas: 12, panturrilha: 5 }, minutes: [{ letter: 'A', minutes: 90 }], stalled: 2 });
+    expect(out).toEqual(['Panturrilha leve (5/semana)', 'Treino A longo (~90 min)', '2 exercícios parados']);
+  });
+});

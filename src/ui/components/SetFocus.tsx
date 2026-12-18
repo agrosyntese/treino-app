@@ -45,7 +45,7 @@ export function SetFocus({ ex, setIndex, defaultWeight, defaultReps, logged, con
   };
 
   return (
-    <div class={pair ? 'focus-card pair' : 'focus-card'} id={`focus-${ex.id}-${setIndex}`}>
+    <div class={pair ? 'focus-card pair' : 'focus-card'} id={`focus-${ex.id}-${setIndex}`} tabIndex={-1}>
       <div class="focus-title">
         <span>{logged ? `Corrigindo a série ${n} de ${ex.sets}` : `Série ${n} de ${ex.sets}`}</span>
         <span class="focus-target">{target}</span>
@@ -62,7 +62,7 @@ export function SetFocus({ ex, setIndex, defaultWeight, defaultReps, logged, con
               id={`w-${ex.id}-${setIndex}`}
               aria-label={`Peso ${ex.name} série ${n}`}
               inputMode="decimal"
-              placeholder={ex.kind === 'bodyweight' ? '+kg' : 'kg'}
+              placeholder={ex.kind === 'bodyweight' ? '+0' : '–' /* the "kg" unit is already beside it */}
               value={w}
               onInput={(e) => setW((e.target as HTMLInputElement).value)}
             />

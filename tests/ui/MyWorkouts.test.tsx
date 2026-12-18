@@ -81,7 +81,7 @@ test('delete asks, keeps one, drops a pending suggestion for it', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Apagar treino C' }));
   await waitFor(() => expect(cards()).toEqual(['A · Push', 'B · Pull']));
   expect(confirm).toHaveBeenCalledTimes(1);
-  expect((await repo.load()).suggestions.find((s) => s.id === 'sg1')!.status).toBe('rejected');
+  expect((await repo.load()).suggestions.find((s) => s.id === 'sg1')!.status).toBe('superseded'); // dropped, not turned down: no snooze, not in "Ajustes sugeridos"
   fireEvent.click(screen.getByRole('button', { name: 'Apagar treino B' }));
   await waitFor(() => expect(cards()).toEqual(['A · Push']));
   expect(screen.queryByRole('button', { name: /^Apagar treino/ })).toBeNull();
@@ -201,4 +201,13 @@ test('the card list reads the counts and keeps a 40-character name in one line',
   const first = screen.getAllByTestId('workout-card')[0];
   expect(within(first).getByText(/\d+ exercícios · \d+ séries/)).toBeTruthy();
   expect(first.querySelector('.wk-name')!.textContent).toHaveLength(40);
+});
+
+test('with 1 day in a row the rest card and the tip use the singular', async () => {
+  const { name, repo } = await seeded();
+  await repo.saveProfile({ ...(await repo.load()).profile, trainDaysInRow: 1 });
+  await repo.upsertSession(mkSession('A', '2026-12-16', { workoutLetter: 'A', workoutName: 'Push' }));
+  render(<App dbName={name} today="2026-12-17" />);
+  expect(await screen.findByText('Você treinou 1 dia seguido. Amanhã: Treino B.')).toBeTruthy();
+  expect(screen.getByText('Treine 1 dia seguido, descanse 1 e retorne de onde parou.')).toBeTruthy();
 });

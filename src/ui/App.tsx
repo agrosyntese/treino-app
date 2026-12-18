@@ -3,6 +3,7 @@ import { localDate } from '../domain/dates';
 import { openRepo, type AppData, type Repo } from '../storage/db';
 import type { Ctx } from './ctx';
 import { dueReminders, REMINDER_TEXT, type Reminder } from './reminders';
+import { discardStale } from './suggest';
 import { Body } from './screens/Body';
 import { Cut } from './screens/Cut';
 import { Analysis } from './screens/Analysis';
@@ -28,7 +29,13 @@ export function App({ dbName, today }: { dbName?: string; today?: string }) {
   useEffect(() => {
     void openRepo(dbName).then(async (r) => {
       setRepo(r);
-      setData(await r.load());
+      const d = await r.load();
+      try {
+        await discardStale(r, d); // a v1 or orphaned pending proposal is not shown
+      } catch {
+        // not saved: the app still opens, and the next refresh tries again
+      }
+      setData(d);
     });
   }, []);
 

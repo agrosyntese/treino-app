@@ -7,6 +7,14 @@ import { SaveButton } from '../components/SaveButton';
 import { guarded, type Ctx } from '../ctx';
 import { SuggestionCard } from '../components/SuggestionCard';
 import { refreshSuggestion } from '../suggest';
+import { suggestionSource } from '../../domain/suggestions';
+
+/** Said after "Suas medidas não pedem ajuste." when a suggestion is pending; an old reading's proposal names no source. */
+const SOURCE_TEXT: Record<ReturnType<typeof suggestionSource>, string> = {
+  goal: ' A sugestão abaixo vem do seu objetivo.',
+  analysis: ' A sugestão abaixo vem da Análise do treino.',
+  other: '',
+};
 
 type Field = Exclude<keyof Measurement, 'date'>;
 const FIELDS: { key: Field; label: string; help: string }[] = [
@@ -62,7 +70,7 @@ export function Body({ ctx, onSaved }: { ctx: Ctx; onSaved?: () => void }) {
           {data.measurements.length < 2 ? (
             <p>Primeira medida salva. A comparação começa na próxima, daqui a ~1 mês.</p>
           ) : readings.length === 0 ? (
-            <p>{pending ? 'Suas medidas não pedem ajuste. A sugestão abaixo vem do seu objetivo.' : 'Sem mudanças que peçam ajuste.'}</p>
+            <p>{pending ? `Suas medidas não pedem ajuste.${SOURCE_TEXT[suggestionSource(pending.reason)]}` : 'Sem mudanças que peçam ajuste.'}</p>
           ) : (
             readings.filter((r) => !pending?.reason.includes(r.text)).map((r) => <p key={r.kind + (r.group ?? '')} class="hint">{r.text}</p>)
           )}

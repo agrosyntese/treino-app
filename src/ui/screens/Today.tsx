@@ -12,7 +12,7 @@ import { sessionTonnage } from '../../domain/volume';
 import { workoutMinutes } from '../../domain/workoutTime';
 import { SessionSummary } from '../components/SessionSummary';
 import { SuggestionCard } from '../components/SuggestionCard';
-import { latestWeight, newId, type Ctx } from '../ctx';
+import { guarded, latestWeight, newId, type Ctx } from '../ctx';
 import { cutInputs, FALLBACK_WEIGHT, weeklyCardioTargetKcal } from '../cutView';
 import { Session } from './Session';
 import { ProfileForm } from './Settings';
@@ -123,8 +123,7 @@ export function Today({ ctx }: { ctx: Ctx }) {
       workoutLetter: chosenLetter, workoutName: prettyName(chosen.name), date: ctx.today(), startedAt: new Date().toISOString(),
       bodyWeightKg: latestWeight(data), sets: [],
     };
-    await repo.upsertSession(s);
-    setOpen(s);
+    if (await guarded(ctx, () => repo.upsertSession(s))) setOpen(s);
   };
 
   return (
@@ -156,7 +155,7 @@ export function Today({ ctx }: { ctx: Ctx }) {
       {!active && next.restSuggested && !override && !pick ? (
         <section class="card">
           <h2>Hoje é dia de descanso</h2>
-          <p class="muted">{`Você treinou ${daysInRow} ${daysInRow === 1 ? 'dia' : 'dias'} seguidos. Amanhã: Treino ${workoutLetter(data.workouts, next.workoutId) ?? next.workoutId}.`}</p>
+          <p class="muted">{`Você treinou ${daysInRow} ${daysInRow === 1 ? 'dia seguido' : 'dias seguidos'}. Amanhã: Treino ${workoutLetter(data.workouts, next.workoutId) ?? next.workoutId}.`}</p>
           <button type="button" class="secondary wide" onClick={() => setOverride(true)}>Treinar mesmo assim</button>
         </section>
       ) : (

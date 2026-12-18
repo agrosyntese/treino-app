@@ -1,5 +1,5 @@
-import { proposeSuggestion, applySuggestion, GOAL_TARGETS, missingFocus } from '../../src/domain/suggestions';
-import { plannedSetsPerGroup } from '../../src/domain/volume';
+import { proposeSuggestion, proposeAdjustment, applySuggestion, GOAL_TARGETS, missingFocus } from '../../src/domain/suggestions';
+import { plannedSetsPerGroup, weeklySetsPerGroup } from '../../src/domain/volume';
 import { SEED_WORKOUTS } from '../../src/domain/seed';
 import type { BodyReading } from '../../src/domain/body';
 import type { WorkoutTemplate } from '../../src/domain/types';
@@ -17,12 +17,44 @@ test('goal V on the spreadsheet moves 2 sets into back', () => {
   expect(s.reason).toContain('costas 14,9 de 18 séries/semana');
 });
 
-test('goal perna: legs receive, upper body donates, 2 sets moved', () => {
+test('goal perna: legs receive, upper body donates, 1 set moved (a 2nd would take quadríceps past 20/week)', () => {
   const s = proposeSuggestion(SEED_WORKOUTS, 'perna', [], NOW)!;
   const legs = new Set(['quadriceps', 'posteriores', 'panturrilha']);
   const group = (id: string) => byId(SEED_WORKOUTS, id).groups[0];
   for (const c of s.changes) expect(legs.has(group(c.exerciseId))).toBe(c.deltaSets > 0);
-  expect(s.changes.filter((c) => c.deltaSets > 0).reduce((n, c) => n + c.deltaSets, 0)).toBe(2);
+  expect(s.changes.filter((c) => c.deltaSets > 0).reduce((n, c) => n + c.deltaSets, 0)).toBe(1);
+});
+
+test.each([
+  ['perna', 3, 'quadriceps'],
+  ['peitoral', 2, 'peito'],
+  ['bracos', 4, 'biceps'],
+] as const)('accepting the %s goal at %i days in a row never takes %s past 20/week', (goal, d, g) => {
+  const s = proposeSuggestion(SEED_WORKOUTS, goal, [], NOW, d)!;
+  expect(s).not.toBeNull();
+  const after = weeklySetsPerGroup(applySuggestion(SEED_WORKOUTS, s), d);
+  expect(after[g]).toBeGreaterThan(weeklySetsPerGroup(SEED_WORKOUTS, d)[g]);
+  expect(after[g]).toBeLessThanOrEqual(20);
+});
+
+test('no goal suggestion on the seed takes a receiving group past 20/week', () => {
+  for (const goal of Object.keys(GOAL_TARGETS) as (keyof typeof GOAL_TARGETS)[]) {
+    for (let d = 1; d <= 7; d++) {
+      const s = proposeSuggestion(SEED_WORKOUTS, goal, [], NOW, d);
+      if (!s) continue;
+      const after = weeklySetsPerGroup(applySuggestion(SEED_WORKOUTS, s), d);
+      for (const c of s.changes.filter((x) => x.deltaSets > 0)) expect(after[byId(SEED_WORKOUTS, c.exerciseId).groups[0]]).toBeLessThanOrEqual(20);
+    }
+  }
+});
+
+test('perna at 3 days: after the goal move and Análise trimming posteriores, the goal does not propose again', () => {
+  const goal = applySuggestion(SEED_WORKOUTS, proposeSuggestion(SEED_WORKOUTS, 'perna', [], NOW, 3)!);
+  const trim = proposeAdjustment(goal, { kind: 'pesado', group: 'posteriores' }, 3, NOW).suggestion!;
+  expect(trim).not.toBeNull();
+  const trimmed = applySuggestion(goal, trim);
+  expect(weeklySetsPerGroup(trimmed, 3).posteriores).toBeLessThan(20); // short of the target by less than one set
+  expect(proposeSuggestion(trimmed, 'perna', [], NOW, 3)).toBeNull();
 });
 
 const allAt2 = () => {
@@ -54,13 +86,19 @@ test('already meeting the targets and no readings → null', () => {
 });
 
 test('a v_stalled reading adds need even when the targets are met', () => {
-  const applied = applySuggestion(SEED_WORKOUTS, proposeSuggestion(SEED_WORKOUTS, 'V', [], NOW)!);
+  // equilibrado is met on the seed at 3 days in a row; costas (14,9/week) still has room under 20
+  expect(proposeSuggestion(SEED_WORKOUTS, 'equilibrado', [], NOW)).toBeNull();
   const r: BodyReading[] = [{ kind: 'v_stalled', text: 'parada' }];
-  const s = proposeSuggestion(applied, 'V', r, NOW)!;
+  const s = proposeSuggestion(SEED_WORKOUTS, 'equilibrado', r, NOW)!;
   expect(s).not.toBeNull();
   expect(s.reason).toContain('parada');
-  const up = s.changes.filter((c) => c.deltaSets > 0).map((c) => byId(applied, c.exerciseId).groups[0]);
+  const up = s.changes.filter((c) => c.deltaSets > 0).map((c) => byId(SEED_WORKOUTS, c.exerciseId).groups[0]);
   expect(up.every((g) => g === 'costas' || g === 'ombro_lateral')).toBe(true);
+});
+
+test('a reading never takes a group past 20/week (V already applied: costas and ombro lateral near 20)', () => {
+  const applied = applySuggestion(SEED_WORKOUTS, proposeSuggestion(SEED_WORKOUTS, 'V', [], NOW)!);
+  expect(proposeSuggestion(applied, 'V', [{ kind: 'v_stalled', text: 'parada' }], NOW)).toBeNull();
 });
 
 test('lagging arm adds biceps and triceps need', () => {

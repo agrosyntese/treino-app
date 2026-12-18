@@ -110,6 +110,6 @@ export const trainingTips = (daysInRow: number): string[] => [
   'A ideia é bater a meta de cardio da semana, que aparece no painel Cardio semana.',
   daysInRow >= 7
     ? 'Treine todos os dias, sem folga fixa: descanse quando o corpo pedir e retorne de onde parou.'
-    : `Treine ${daysInRow} ${daysInRow === 1 ? 'dia' : 'dias'} seguidos, descanse 1 e retorne de onde parou.`,
+    : `Treine ${daysInRow} ${daysInRow === 1 ? 'dia seguido' : 'dias seguidos'}, descanse 1 e retorne de onde parou.`,
 ];
 export const TRAINING_TIPS: string[] = trainingTips(3);
