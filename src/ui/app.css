@@ -178,3 +178,18 @@ button.link.small { font-size: 13px; padding: 0; }
 .days .sbtn { min-width: 44px; min-height: 44px; font-size: 22px; }
 .days-val { min-width: 28px; text-align: center; font-size: 22px; font-weight: 800; }
 .hist-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* analysis */
+.pill { display: inline-flex; align-items: center; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 3px 10px; background: var(--surface2); color: var(--muted); white-space: nowrap; flex: 0 0 auto; }
+.pill.leve { background: #f5b94233; color: var(--warn); }
+.pill.adequado, .pill.subindo { background: #3ccf8e33; color: var(--ok); }
+.pill.pesado { background: #ff6b6b33; color: var(--danger); }
+.an-row { padding: 10px 0; border-top: 1px solid var(--line); }
+.an-row:first-of-type { border-top: 0; }
+.an-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.an-name { min-width: 0; overflow-wrap: anywhere; }
+.an-row .bar.leve > div { background: var(--warn); }
+.an-row .bar.adequado > div { background: var(--ok); }
+.an-row .bar.pesado > div { background: var(--danger); }
+.an-row .mini { margin-top: 4px; }
+.an-row .card { margin: 8px 0 0; background: var(--surface2); }

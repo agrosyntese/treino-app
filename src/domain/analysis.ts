@@ -12,7 +12,7 @@ export const VERDICT_GROUPS: MuscleGroup[] = [
 
 export const LIGHT_BELOW = 10;
 export const HEAVY_ABOVE = 20;
-const LONG_WORKOUT_MIN = 75;
+export const LONG_WORKOUT_MIN = 75;
 export const BALANCE_MIN_RATIO = 0.7;
 
 export function verdict(weeklySets: number): Verdict {

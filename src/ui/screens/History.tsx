@@ -23,7 +23,6 @@ export function History({ ctx }: { ctx: Ctx }) {
 
   return (
     <div>
-      <h1>Análise</h1>
       <section class="card">
         <p class="eyebrow">Tonelagem por semana</p>
         <LineChart points={points} unit="kg" />

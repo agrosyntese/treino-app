@@ -9,7 +9,7 @@ const key = (s: Suggestion) => s.changes.map((c) => `${c.exerciseId}:${c.deltaSe
 const SNOOZE_DAYS = 28;
 
 /** A pending proposal that touches a workout which no longer exists is turned down (and `d` updated in place). */
-async function discardStale(repo: Repo, d: AppData): Promise<void> {
+export async function discardStale(repo: Repo, d: AppData): Promise<void> {
   const ids = new Set(d.workouts.map((w) => w.id));
   for (const s of d.suggestions) {
     if (s.status === 'pending' && s.changes.some((c) => !ids.has(c.workoutId))) {

@@ -5,7 +5,6 @@ import { SEED_WORKOUTS } from '../../src/domain/seed';
 import type { WorkoutTemplate } from '../../src/domain/types';
 
 const NOW = '2026-12-17T10:00:00.000Z';
-const LIMITS = 'Os exercícios já estão no limite de 2 a 5 séries.';
 const byId = (ws: WorkoutTemplate[], id: string) => ws.flatMap((w) => w.exercises).find((e) => e.id === id)!;
 const group = (ws: WorkoutTemplate[], id: string) => byId(ws, id).groups[0];
 const withSets = (sets: Record<string, number>) => {
@@ -26,8 +25,21 @@ test('leve panturrilha proposes +sets on a panturrilha exercise', () => {
   expect(s!.reason).toContain('+2 em panturrilha');
 });
 
-test('leve panturrilha on the seed (calf raise already at 5 sets) explains the limits', () => {
-  expect(proposeAdjustment(SEED_WORKOUTS, { kind: 'leve', group: 'panturrilha' }, 3, NOW)).toEqual({ suggestion: null, reason: LIMITS });
+test('leve panturrilha on the seed (calf raise already at 5 sets) says to add another exercise', () => {
+  expect(proposeAdjustment(SEED_WORKOUTS, { kind: 'leve', group: 'panturrilha' }, 3, NOW)).toEqual({
+    suggestion: null,
+    reason: 'Panturrilha: os exercícios já estão no máximo de 5 séries. Para crescer isso, adicione outro em Meus treinos (ex.: Panturrilha em pé).',
+  });
+});
+
+test('pesado on a group that never donates explains it instead of the generic limits', () => {
+  const ws: WorkoutTemplate[] = structuredClone(SEED_WORKOUTS);
+  for (const w of ws) for (const e of w.exercises) { e.groups = ['gluteos']; e.sets = 5; }
+  expect(weeklySetsPerGroup(ws, 3).gluteos).toBeGreaterThan(20);
+  expect(proposeAdjustment(ws, { kind: 'pesado', group: 'gluteos' }, 3, NOW)).toEqual({
+    suggestion: null,
+    reason: 'Glúteos não perde séries automaticamente: reduza manualmente em Meus treinos se quiser.',
+  });
 });
 
 test('pesado group gives sets away to the lightest group', () => {

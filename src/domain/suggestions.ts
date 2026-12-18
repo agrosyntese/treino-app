@@ -57,6 +57,7 @@ const READING_NEED: Partial<Record<string, Partial<Record<MuscleGroup, number>>>
   'lagging:panturrilha': { panturrilha: 2 },
 };
 
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const fmt = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
 /** Times each workout runs per week. */
 const workoutFreq = (workouts: WorkoutTemplate[], daysInRow: number) => trainingDaysPerWeek(daysInRow) / workouts.length;
@@ -196,6 +197,7 @@ export function proposeAdjustment(
     const g = focus.group;
     if (verdict(weekly[g]) !== 'pesado') return { suggestion: null };
     const floor = DONOR_FLOORS[g];
+    if (floor === undefined) return { suggestion: null, reason: `${capitalize(LABEL[g])} não perde séries automaticamente: reduza manualmente em Meus treinos se quiser.` };
     // what g can give without breaking its floor or an exercise's minimum, so no other group donates in its place
     const spare = floor === undefined ? 0
       : Math.min(plannedSetsPerGroup(workouts)[g] - floor, primary(g).reduce((n, e) => n + Math.max(0, e.sets - MIN_SETS), 0));
@@ -219,7 +221,13 @@ export function proposeAdjustment(
   }
 
   const suggestion = redistribute(workouts, need, donors, [why], now);
-  return suggestion ? { suggestion } : { suggestion: null, reason: LIMITS_REASON };
+  if (suggestion) return { suggestion };
+  // a light group whose exercises are all at the cap can only grow with a new exercise
+  const example = focus.kind === 'leve' ? FOCUS_EXAMPLES[focus.group] : undefined;
+  if (focus.kind === 'leve' && example && primary(focus.group).every((e) => e.sets >= MAX_SETS)) {
+    return { suggestion: null, reason: `${capitalize(LABEL[focus.group])}: os exercícios já estão no máximo de ${MAX_SETS} séries. Para crescer isso, adicione outro em Meus treinos (ex.: ${example}).` };
+  }
+  return { suggestion: null, reason: LIMITS_REASON };
 }
 
 export function applySuggestion(workouts: WorkoutTemplate[], s: Suggestion): WorkoutTemplate[] {

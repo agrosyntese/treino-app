@@ -5,7 +5,7 @@ import type { Ctx } from './ctx';
 import { dueReminders, REMINDER_TEXT, type Reminder } from './reminders';
 import { Body } from './screens/Body';
 import { Cut } from './screens/Cut';
-import { History } from './screens/History';
+import { Analysis } from './screens/Analysis';
 import { Settings } from './screens/Settings';
 import { Today } from './screens/Today';
 import { Icon, type IconName } from './components/Icon';
@@ -60,7 +60,7 @@ export function App({ dbName, today }: { dbName?: string; today?: string }) {
         ) : tab === 'Corpo' ? (
           <Body ctx={ctx} />
         ) : tab === 'Análise' ? (
-          <History ctx={ctx} />
+          <Analysis ctx={ctx} />
         ) : tab === 'Ajustes' ? (
           <Settings ctx={ctx} />
         ) : (
