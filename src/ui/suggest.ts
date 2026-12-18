@@ -19,6 +19,12 @@ async function discardStale(repo: Repo, d: AppData): Promise<void> {
   }
 }
 
+/** The goal changed: pending proposals were made for the old goal. They are dropped without counting toward the snooze (only an explicit "Agora não" does). */
+export async function supersedePending(repo: Repo): Promise<void> {
+  const d = await repo.load();
+  for (const s of d.suggestions) if (s.status === 'pending') await repo.upsertSuggestion({ ...s, status: 'superseded' });
+}
+
 /**
  * Proposes a structural change if none is pending. A proposal identical to one
  * the user turned down in the last 4 weeks is not repeated.

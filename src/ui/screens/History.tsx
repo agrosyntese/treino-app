@@ -19,7 +19,7 @@ export function History({ ctx }: { ctx: Ctx }) {
   const points = weeks.map((ws) => ({ x: ws, y: weeklyTonnage(data.sessions, ws) })).filter((p, i, arr) => p.y > 0 || arr.slice(0, i).some((q) => q.y > 0));
   const finished = data.sessions.filter((s) => s.endedAt);
   const weekGroups = groupSummary(doneSetsPerGroup(finished, data.workouts, thisWeek, addDays(thisWeek, 6)));
-  const decided = data.suggestions.filter((s) => s.status !== 'pending').reverse();
+  const decided = data.suggestions.filter((s) => s.status === 'applied' || s.status === 'rejected').reverse();
 
   return (
     <div>

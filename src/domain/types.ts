@@ -101,5 +101,5 @@ export interface Suggestion {
   createdAt: string;
   reason: string;
   changes: StructuralChange[];
-  status: 'pending' | 'applied' | 'rejected';
+  status: 'pending' | 'applied' | 'rejected' | 'superseded';
 }

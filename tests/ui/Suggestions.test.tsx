@@ -103,3 +103,16 @@ test('choosing Glúteo e posterior shows the proposal and the missing-focus noti
   expect(await screen.findByRole('button', { name: 'Aplicar' })).toBeTruthy();
   expect(screen.getByText(/Nenhum exercício com glúteos como foco nos seus treinos\. Para crescer isso, adicione um em Meus treinos \(ex\.: Elevação pélvica\)\./)).toBeTruthy();
 });
+
+test('changing the goal drops the pending suggestion of the old goal and shows the new one', async () => {
+  const { name, repo } = await seeded(false);
+  await repo.upsertSuggestion(proposeSuggestion(SEED_WORKOUTS, 'perna', [], '2026-12-17T09:00:00.000Z')!);
+  render(<App dbName={name} today="2026-12-17" />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Ajustes' }));
+  await screen.findAllByText(/Foco em perna: /);
+  fireEvent.click(screen.getByRole('radio', { name: 'Braços' }));
+  await waitFor(() => expect(screen.queryByText(/Foco em perna: /)).toBeNull());
+  expect((await screen.findAllByText(/Braços: /)).length).toBeGreaterThan(0);
+  const d = await repo.load();
+  expect(d.suggestions.find((s) => s.reason.includes('Foco em perna'))!.status).toBe('superseded');
+});

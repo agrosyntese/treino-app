@@ -7,7 +7,7 @@ import { SuggestionCard } from '../components/SuggestionCard';
 import { BackupCard } from '../components/BackupCard';
 import { SaveButton } from '../components/SaveButton';
 import { guarded, latestWeight, type Ctx } from '../ctx';
-import { refreshSuggestion } from '../suggest';
+import { refreshSuggestion, supersedePending } from '../suggest';
 import { DaysInRow, MyWorkouts } from './MyWorkouts';
 import { toInput } from './sessionLogic';
 
@@ -76,6 +76,7 @@ export function GoalPicker({ ctx }: { ctx: Ctx }) {
     if (g === current) return;
     const saved = await guarded(ctx, async () => {
       await ctx.repo.saveProfile({ ...ctx.data.profile, shapeGoal: g });
+      await supersedePending(ctx.repo);
       await refreshSuggestion(ctx.repo);
     }, '✓ Objetivo salvo');
     if (saved) await ctx.reload();
