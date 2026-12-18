@@ -61,10 +61,24 @@ test('V stalled outside the cut → reading and a SuggestionCard inside the card
   expect(await screen.findByRole('button', { name: 'Aplicar' })).toBeTruthy(); // on Treino
   await openBody();
   const card = (await screen.findByText('O que suas medidas dizem')).closest('section')!;
-  expect(within(card).getAllByText(/Proporção do V parada: 1,50 → 1,50 \(meta 1,60\)/).length).toBeGreaterThan(0); // the suggestion reason repeats it
+  expect(within(card).getByText(/Proporção do V parada: 1,50 → 1,50 \(meta 1,60\)/)).toBeTruthy(); // exactly once: the reading line is hidden when the suggestion reason repeats it
   fireEvent.click(within(card).getByRole('button', { name: 'Aplicar' }));
   expect((await screen.findByRole('status')).textContent).toBe('✓ Ajuste aplicado');
   await waitFor(() => expect(within(card).queryByRole('button', { name: 'Aplicar' })).toBeNull());
   fireEvent.click(screen.getByRole('button', { name: 'Treino' }));
   expect(screen.queryByRole('button', { name: 'Aplicar' })).toBeNull();
+});
+
+test('goal-gap suggestion with no readings: no "Sem mudanças", goal sentence shown', async () => {
+  const { name, repo } = await seeded([m('2026-11-17', 120, 80), m('2026-12-17', 121, 80)]);
+  const d = await repo.load();
+  await repo.saveProfile({ ...d.profile, shapeGoal: 'perna' });
+  await refreshSuggestion(repo, new Date('2026-12-17T12:00:00'));
+  expect((await repo.load()).suggestions.filter((s) => s.status === 'pending')).toHaveLength(1);
+  render(<App dbName={name} today="2026-12-17" />);
+  await openBody();
+  const card = (await screen.findByText('O que suas medidas dizem')).closest('section')!;
+  expect(within(card).queryByText('Sem mudanças que peçam ajuste.')).toBeNull();
+  expect(within(card).getByText('Suas medidas não pedem ajuste. A sugestão abaixo vem do seu objetivo.')).toBeTruthy();
+  expect(within(card).getByRole('button', { name: 'Aplicar' })).toBeTruthy();
 });

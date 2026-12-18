@@ -62,12 +62,12 @@ export function Body({ ctx, onSaved }: { ctx: Ctx; onSaved?: () => void }) {
           {data.measurements.length < 2 ? (
             <p>Primeira medida salva. A comparação começa na próxima, daqui a ~1 mês.</p>
           ) : readings.length === 0 ? (
-            <p>Sem mudanças que peçam ajuste.</p>
+            <p>{pending ? 'Suas medidas não pedem ajuste. A sugestão abaixo vem do seu objetivo.' : 'Sem mudanças que peçam ajuste.'}</p>
           ) : (
-            readings.map((r) => <p key={r.kind + (r.group ?? '')} class="hint">{r.text}</p>)
+            readings.filter((r) => !pending?.reason.includes(r.text)).map((r) => <p key={r.kind + (r.group ?? '')} class="hint">{r.text}</p>)
           )}
           {data.measurements.length >= 2 && data.measurements.length < 3 && !data.profile.cutActive && <p class="muted">As leituras de tendência aparecem a partir da 3ª medição.</p>}
-          {data.measurements.length >= 2 && <p class="muted">Proporção parada ou braço, coxa e panturrilha sem crescer viram uma sugestão de ajuste no treino. Nada muda sem você tocar em Aplicar.</p>}
+          {data.measurements.length >= 2 && <p class="muted">O app compara suas medidas e o seu objetivo com o treino. Quando falta série, propõe um ajuste aqui e no Treino. Nada muda sem você tocar em Aplicar.</p>}
           {pending && <SuggestionCard ctx={ctx} s={pending} />}
         </section>
       )}
