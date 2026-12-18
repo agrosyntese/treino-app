@@ -22,19 +22,19 @@ export function History({ ctx }: { ctx: Ctx }) {
 
   return (
     <div>
-      <h1>Histórico</h1>
+      <h1>Análise</h1>
       <section class="card">
-        <h3>Tonelagem por semana</h3>
+        <p class="eyebrow">Tonelagem por semana</p>
         <LineChart points={points} unit="kg" />
       </section>
       <section class="card">
-        <h3>Séries por grupo nesta semana</h3>
+        <p class="eyebrow">Séries por grupo nesta semana</p>
         {weekGroups.length === 0 ? <p class="muted">Nenhuma série nesta semana ainda.</p> : (
           <div>{weekGroups.map((g) => <span key={g.group} class="chip">{`${groupLabel(g.group)} ${g.sets}`}</span>)}</div>
         )}
       </section>
       <section class="card">
-        <h3>Treinos</h3>
+        <p class="eyebrow">Treinos</p>
         {sessions.length === 0 && <p class="muted">Nenhum treino concluído ainda.</p>}
         {sessions.map((s) => {
           const [lo, hi] = kcalRange(sessionKcal(s, w).total);
@@ -64,7 +64,7 @@ export function History({ ctx }: { ctx: Ctx }) {
       </section>
       {decided.length > 0 && (
         <section class="card">
-          <h3>Ajustes sugeridos</h3>
+          <p class="eyebrow">Ajustes sugeridos</p>
           {decided.map((s) => (
             <p key={s.id} class="muted">{ddmm(s.createdAt.slice(0, 10))} · {s.status === 'applied' ? 'Aplicado' : 'Recusado'}: {s.reason}</p>
           ))}

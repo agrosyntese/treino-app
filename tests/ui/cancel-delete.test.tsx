@@ -19,7 +19,7 @@ async function seeded() {
 
 async function startAndLogOneSet(name: string) {
   render(<App dbName={name} today="2026-12-17" />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Começar' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Começar treino' }));
   fireEvent.input(await screen.findByLabelText('Peso Desenvolvimento Militar (Barra) série 1'), { target: { value: '40' } });
   fireEvent.click(screen.getByRole('button', { name: 'Confirmar Desenvolvimento Militar (Barra) série 1' }));
   await screen.findByRole('timer');
@@ -33,7 +33,7 @@ test('a workout with sets logged can be cancelled after confirming', async () =>
   await startAndLogOneSet(name);
   fireEvent.click(screen.getByRole('button', { name: 'Cancelar treino' }));
   expect(confirm).toHaveBeenCalledWith('Cancelar este treino? A série anotada será apagada.');
-  await screen.findByRole('button', { name: 'Começar' });
+  await screen.findByRole('button', { name: 'Começar treino' });
   expect((await repo.load()).sessions).toEqual([]);
 });
 

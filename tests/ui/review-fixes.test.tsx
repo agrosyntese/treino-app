@@ -43,7 +43,7 @@ test('I2: saving the same week\'s check-in twice recalibrates only once', async 
   fireEvent.click(screen.getByRole('button', { name: 'Salvar check-in' }));
   await waitFor(async () => expect((await repo.load()).profile.cardioWeeklyKcalTarget).toBe(2033));
   fireEvent.input(await screen.findByLabelText('Média de kcal por dia (FatSecret)'), { target: { value: '2050' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Salvar check-in' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Salvar check-in' }, { timeout: 3000 })); // after the "✓ Salvo" flash
   await waitFor(async () => expect((await repo.load()).checkins.at(-1)?.avgIntakeKcal).toBe(2050));
   expect((await repo.load()).profile.cardioWeeklyKcalTarget).toBe(2033);
 });
@@ -51,9 +51,9 @@ test('I2: saving the same week\'s check-in twice recalibrates only once', async 
 test('I6: a session with no sets is cancelled without asking', async () => {
   const { name, repo } = await seeded();
   render(<App dbName={name} today="2026-12-17" />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Começar' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Começar treino' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Cancelar treino' }));
-  await screen.findByRole('button', { name: 'Começar' });
+  await screen.findByRole('button', { name: 'Começar treino' });
   expect((await repo.load()).sessions).toEqual([]);
 });
 
@@ -61,7 +61,7 @@ test('I6: finishing with sets missing asks for confirmation', async () => {
   const { name, repo } = await seeded();
   const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
   render(<App dbName={name} today="2026-12-17" />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Começar' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Começar treino' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Finalizar treino' }));
   expect(confirm).toHaveBeenCalled();
   expect(await repo.activeSession()).not.toBeNull();
@@ -71,7 +71,7 @@ test('I6: finishing with sets missing asks for confirmation', async () => {
 test('switching tabs mid-workout keeps the session and its rest timer', async () => {
   const { name } = await seeded();
   render(<App dbName={name} today="2026-12-17" />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Começar' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Começar treino' }));
   fireEvent.input(await screen.findByLabelText('Peso Desenvolvimento Militar (Barra) série 1'), { target: { value: '40' } });
   fireEvent.click(screen.getByRole('button', { name: 'Confirmar Desenvolvimento Militar (Barra) série 1' }));
   await screen.findByRole('timer');

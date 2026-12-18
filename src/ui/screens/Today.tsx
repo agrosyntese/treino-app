@@ -3,13 +3,24 @@ import { cardioForToday } from '../../domain/cardioPlan';
 import { formatNumber } from '../../domain/numbers';
 import { nextWorkout } from '../../domain/rotation';
 import { TRAINING_TIPS } from '../../domain/seed';
-import type { Session as SessionT, WorkoutId } from '../../domain/types';
+import type { Session as SessionT, WorkoutId, WorkoutTemplate } from '../../domain/types';
+import { workoutMinutes } from '../../domain/workoutTime';
 import { SessionSummary } from '../components/SessionSummary';
 import { SuggestionCard } from '../components/SuggestionCard';
 import { latestWeight, newId, type Ctx } from '../ctx';
 import { FALLBACK_WEIGHT, weeklyCardioTargetKcal } from '../cutView';
 import { Session } from './Session';
 import { ProfileForm } from './Settings';
+import { prettyName } from './sessionLogic';
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+/** "9 exercícios · 29 séries · ~72 min" */
+const workoutFacts = (w: WorkoutTemplate) =>
+  `${plural(w.exercises.length, 'exercício', 'exercícios')} · ${plural(w.exercises.reduce((n, e) => n + e.sets, 0), 'série', 'séries')} · ~${workoutMinutes(w)} min`;
+const longDate = (iso: string) => {
+  const s = new Date(`${iso}T12:00:00`).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+  return s.charAt(0).toUpperCase() + s.slice(1);
+};
 
 export function Today({ ctx }: { ctx: Ctx }) {
   const { data, repo } = ctx;
@@ -83,12 +94,16 @@ export function Today({ ctx }: { ctx: Ctx }) {
 
   return (
     <div>
-      <h1>Hoje</h1>
+      <div class="hello">
+        <div class="eyebrow">{longDate(today)}</div>
+        <h1>Bom treino</h1>
+      </div>
       {!active && data.suggestions.filter((x) => x.status === 'pending').map((x) => <SuggestionCard key={x.id} ctx={ctx} s={x} />)}
       {active && (
-        <section class="card">
-          <p class="eyebrow">Treino em andamento</p>
-          <button type="button" class="primary wide" onClick={() => setOpen(active)}>Continuar treino {active.workoutId}</button>
+        <section class="hero">
+          <div class="eyebrow">Treino em andamento</div>
+          <h2 class="hero-title">{(() => { const w = data.workouts.find((x) => x.id === active.workoutId); return w ? `${w.id} · ${prettyName(w.name)}` : `Treino ${active.workoutId}`; })()}</h2>
+          <button type="button" class="hero-btn" onClick={() => setOpen(active)}>{`Continuar treino ${active.workoutId}`}</button>
         </section>
       )}
       {summary && (
@@ -111,20 +126,22 @@ export function Today({ ctx }: { ctx: Ctx }) {
         </section>
       ) : (
         !active && (
-          <section class="card">
-            <p class="eyebrow">{`Treino ${chosen.id} · ${chosen.name}`}</p>
-            <h2>{chosen.focus}</h2>
-            <p class="muted">{chosen.exercises.length} exercícios + cardio · {chosen.kcalLabel}</p>
-            <ul class="ex-list">{chosen.exercises.map((e) => <li key={e.id}>{e.name}</li>)}</ul>
-            <button type="button" class="primary wide" onClick={start}>Começar</button>
-            <div class="picker">
+          <>
+            <section class="hero">
+              <div class="eyebrow">Treino de hoje</div>
+              <h2 class="hero-title">{`${chosen.id} · ${prettyName(chosen.name)}`}</h2>
+              <p class="hero-facts">{workoutFacts(chosen)}</p>
+              <p class="hero-focus">{chosen.focus}</p>
+              <button type="button" class="hero-btn" onClick={start}>Começar treino</button>
+            </section>
+            <div class="picker picker-scroll" aria-label="Escolher outro treino">
               {data.workouts.map((w) => (
                 <button key={w.id} type="button" class={w.id === chosen.id ? 'chip active' : 'chip'} onClick={() => setPick(w.id)}>
-                  {w.id} · {w.name}
+                  {`Treino ${w.id}`}
                 </button>
               ))}
             </div>
-          </section>
+          </>
         )
       )}
       <section class="card">

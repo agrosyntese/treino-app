@@ -5,6 +5,7 @@ import { weekStart } from '../../domain/dates';
 import { kmForKcal } from '../../domain/energy';
 import { formatNumber, parseDecimal } from '../../domain/numbers';
 import { LineChart } from '../components/LineChart';
+import { SaveButton } from '../components/SaveButton';
 import { guarded, type Ctx } from '../ctx';
 import { cutInputs } from '../cutView';
 import { refreshSuggestion } from '../suggest';
@@ -63,9 +64,10 @@ export function Cut({ ctx }: { ctx: Ctx }) {
       }
       await refreshSuggestion(repo);
     }, '✓ Check-in salvo');
-    if (!saved) return;
+    if (!saved) return false;
     setMsgs(notes);
     await ctx.reload();
+    return true;
   };
 
   const weights = data.checkins.map((c) => ({ x: c.weekStart, y: c.weightKg }));
@@ -73,11 +75,15 @@ export function Cut({ ctx }: { ctx: Ctx }) {
   return (
     <div>
       <h1>Secagem</h1>
+      <p class="muted lead">Perder gordura mantendo o músculo, no seu ritmo.</p>
       {msgs.length > 0 && <section class="card">{msgs.map((m) => <p key={m} class="hint">{m}</p>)}</section>}
       {p.cutActive ? <CutDashboard ctx={ctx} /> : (
         <section class="card">
           <h2>Começar a secar</h2>
           <p class="muted">O app calcula sua meta de comida por dia e ajusta o cardio da semana para você perder entre 0,5% e 1% do peso por semana.</p>
+          <div class="step"><div class="num">1</div><div><b>Você come um número fixo por dia</b><p>Calculado pela sua taxa basal e pelo seu treino, menos uma parte para emagrecer.</p></div></div>
+          <div class="step"><div class="num">2</div><div><b>O cardio tem meta semanal</b><p>O app divide os km pelos treinos da semana e mostra na tela do treino.</p></div></div>
+          <div class="step"><div class="num">3</div><div><b>Toda semana, um check-in</b><p>Peso de manhã, em jejum. Se estiver perdendo devagar ou rápido demais, o app ajusta sozinho.</p></div></div>
           <label class="block">Peso meta (kg)<input inputMode="decimal" value={goal} onInput={(e) => setGoal((e.target as HTMLInputElement).value)} /></label>
           <button type="button" class="primary wide" onClick={start}>Começar secagem</button>
         </section>
@@ -87,7 +93,7 @@ export function Cut({ ctx }: { ctx: Ctx }) {
         <h3>Peso por semana</h3>
         <LineChart points={weights} unit="kg" target={p.goalWeightKg} />
       </section>
-      {p.cutActive && <button type="button" class="link" onClick={stop}>Encerrar secagem</button>}
+      {p.cutActive && <button type="button" class="link danger" onClick={stop}>Encerrar secagem</button>}
     </div>
   );
 
@@ -121,7 +127,7 @@ export function Cut({ ctx }: { ctx: Ctx }) {
   }
 }
 
-function CheckinCard({ ctx, onSave }: { ctx: Ctx; onSave: (w: number, intake: number | null) => Promise<void> }) {
+function CheckinCard({ ctx, onSave }: { ctx: Ctx; onSave: (w: number, intake: number | null) => Promise<boolean> }) {
   const ws = weekStart(ctx.today());
   const existing = ctx.data.checkins.find((c) => c.weekStart === ws);
   const [w, setW] = useState(toInput(existing?.weightKg));
@@ -134,18 +140,15 @@ function CheckinCard({ ctx, onSave }: { ctx: Ctx; onSave: (w: number, intake: nu
       <label class="block">Peso desta semana (kg)<input inputMode="decimal" value={w} onInput={(e) => setW((e.target as HTMLInputElement).value)} /></label>
       <label class="block">Média de kcal por dia (FatSecret)<input inputMode="numeric" placeholder="opcional" value={kcal} onInput={(e) => setKcal((e.target as HTMLInputElement).value)} /></label>
       {err && <p class="hint down">{err}</p>}
-      <button
-        type="button"
-        class="primary wide"
-        onClick={() => {
+      <SaveButton
+        label="Salvar check-in"
+        onSave={async () => {
           const weight = parseDecimal(w);
-          if (weight === null) return setErr('Informe o peso');
+          if (weight === null) { setErr('Informe o peso'); return false; }
           setErr('');
-          onSave(weight, parseDecimal(kcal));
+          return onSave(weight, parseDecimal(kcal));
         }}
-      >
-        Salvar check-in
-      </button>
+      />
     </section>
   );
 }

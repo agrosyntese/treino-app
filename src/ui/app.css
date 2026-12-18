@@ -129,3 +129,34 @@ input.fval { flex: 1 1 0; width: 0; min-width: 0; padding: 0; border: 0; backgro
 button.link.small { font-size: 13px; padding: 0; }
 .swap { background: var(--surface2); border-radius: 12px; padding: 10px; margin: 8px 0; }
 .swap input { width: 100%; margin-bottom: 6px; }
+/* hoje */
+.hello { margin: 4px 0 14px; }
+.hello h1 { margin: 2px 0 0; font-size: 28px; }
+.hero { background: linear-gradient(140deg, #ff6b2c, #ff8f4f); color: #fff; border-radius: 22px; padding: 18px; margin: 0 0 12px; }
+.hero .eyebrow { color: #fff; opacity: .85; }
+.hero-title { font-size: 26px; letter-spacing: -0.5px; margin: 4px 0 2px; overflow-wrap: anywhere; }
+.hero-facts { margin: 0; opacity: .95; font-size: 14px; font-weight: 600; }
+.hero-focus { margin: 2px 0 14px; opacity: .85; font-size: 13px; }
+.hero-title + .hero-btn { margin-top: 14px; }
+.hero-btn { display: block; width: 100%; min-height: 52px; border: 0; border-radius: 14px; background: #fff; color: #e8561d; font-size: 16px; font-weight: 800; }
+.hero-btn:active { filter: brightness(0.92); }
+.picker-scroll { flex-wrap: nowrap; overflow-x: auto; margin: 0 0 12px; padding-bottom: 2px; }
+.picker-scroll .chip { flex: 0 0 auto; white-space: nowrap; }
+.lead { margin: -8px 0 14px; }
+/* secagem */
+.step { display: flex; gap: 12px; margin: 12px 0; }
+.step .num { width: 28px; height: 28px; flex: 0 0 28px; border-radius: 50%; background: #ff6b2c26; color: var(--accent); display: grid; place-items: center; font-weight: 900; font-size: 14px; }
+.step b { display: block; margin-bottom: 2px; }
+.step p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.45; }
+/* corpo */
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+.grid2 label.block { min-width: 0; }
+/* foco: meta e unidade */
+.focus-title { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; }
+.focus-target { color: var(--text); opacity: .8; }
+.focus-card.pair { border-color: var(--pair); }
+.fvalbox { flex: 1 1 0; min-width: 0; display: flex; align-items: baseline; justify-content: center; gap: 3px; }
+.fvalbox input.fval { flex: 0 1 auto; width: 4ch; max-width: 100%; }
+.funit { flex: 0 0 auto; font-size: 15px; font-weight: 600; color: var(--muted); }
+.biset .fbtn { flex-basis: 48px; width: 48px; height: 52px; }
+.biset .frow { gap: 6px; }

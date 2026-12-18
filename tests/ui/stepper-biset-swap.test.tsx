@@ -65,7 +65,7 @@ test('timed exercises step seconds by 5', async () => {
 test('a bi-set is shown as one group with both exercises and the instruction', async () => {
   await sessionOf(0);
   const g = screen.getByRole('group', { name: 'Bi-set: Supino Inclinado (Halter) + Elevação Lateral (Halter)' });
-  expect(within(g).getByText(/Alterne: 1 série de cada, sem descanso entre elas/)).toBeTruthy();
+  expect(within(g).getByText(/Alterne 1 série de cada, sem descanso\. Descanse depois do par\./)).toBeTruthy();
   expect(within(g).getByRole('heading', { name: /Supino Inclinado \(Halter\)/ })).toBeTruthy();
   expect(within(g).getByRole('heading', { name: /Elevação Lateral \(Halter\)/ })).toBeTruthy();
   expect(within(g).queryByRole('heading', { name: /Desenvolvimento Militar/ })).toBeNull();
@@ -79,7 +79,7 @@ async function appInWorkoutA() {
   await repo.saveProfile({ ...d.profile, age: 30, heightCm: 175 });
   await repo.upsertCheckin({ weekStart: '2026-12-14', weightKg: 88, avgIntakeKcal: null });
   render(<App dbName={name} today="2026-12-17" />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Começar' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Começar treino' }));
   await screen.findByRole('button', { name: 'Finalizar treino' });
   return repo;
 }

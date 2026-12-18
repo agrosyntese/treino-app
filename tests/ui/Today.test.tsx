@@ -26,7 +26,7 @@ test('after onboarding with no history it suggests Treino A and saves the first 
   render(<App dbName={name} today="2026-12-17" />);
   fireEvent.input(await screen.findByLabelText('Peso atual (kg)'), { target: { value: '88,4' } });
   fireEvent.click(screen.getByRole('button', { name: 'Salvar perfil' }));
-  expect(await screen.findByText('Treino A · PUSH')).toBeTruthy();
+  expect(await screen.findByText('A · Push')).toBeTruthy();
   const d = await (await openRepo(name)).load();
   expect(d.meta.onboarded).toBe(true);
   expect(d.checkins).toEqual([{ weekStart: '2026-12-14', weightKg: 88.4, avgIntakeKcal: null }]);
@@ -57,7 +57,7 @@ test('starting a workout creates a session with the latest body weight', async (
   const repo = await onboarded(name);
   await repo.upsertCheckin({ weekStart: '2026-12-14', weightKg: 87.2, avgIntakeKcal: null });
   render(<App dbName={name} today="2026-12-17" />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Começar' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Começar treino' }));
   await screen.findByRole('button', { name: 'Finalizar treino' });
   const s = await repo.activeSession();
   expect(s).toMatchObject({ workoutId: 'A', date: '2026-12-17', bodyWeightKg: 87.2 });
@@ -68,7 +68,7 @@ test('a workout suggests today\'s cardio km and shows a summary when finished', 
   const repo = await onboarded(name);
   await repo.upsertCheckin({ weekStart: '2026-12-14', weightKg: 88, avgIntakeKcal: null });
   render(<App dbName={name} today="2026-12-14" />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Começar' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Começar treino' }));
   const km = (await screen.findByLabelText('Distância km')) as HTMLInputElement;
   expect(km.value).toBe('3,5'); // 21 km/week over 6 training days
   vi.spyOn(window, 'confirm').mockReturnValue(true);

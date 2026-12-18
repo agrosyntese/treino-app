@@ -59,13 +59,15 @@ export function Body({ ctx, onSaved }: { ctx: Ctx; onSaved?: () => void }) {
       <section class="card">
         <h2>Medidas do mês</h2>
         <p class="muted">Fita métrica, de manhã, sem contrair (exceto braço).{last ? ` Última: ${last.date.split('-').reverse().join('/')}.` : ''}</p>
-        {FIELDS.map((f) => (
-          <label key={f.key} class="block">
-            {f.label} (cm)
-            <input inputMode="decimal" placeholder={last ? formatNumber(last[f.key], 1) : f.help} value={vals[f.key]}
-              onInput={(e) => setVals({ ...vals, [f.key]: (e.target as HTMLInputElement).value })} />
-          </label>
-        ))}
+        <div class="grid2">
+          {FIELDS.map((f) => (
+            <label key={f.key} class="block">
+              {f.label} (cm)
+              <input inputMode="decimal" placeholder={last ? formatNumber(last[f.key], 1) : f.help} value={vals[f.key]}
+                onInput={(e) => setVals({ ...vals, [f.key]: (e.target as HTMLInputElement).value })} />
+            </label>
+          ))}
+        </div>
         {err && <p class="hint down">{err}</p>}
         <SaveButton label="Salvar medidas" onSave={save} />
       </section>

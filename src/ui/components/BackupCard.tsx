@@ -10,8 +10,10 @@ export function BackupCard({ ctx }: { ctx: Ctx }) {
       await ctx.repo.setMeta({ lastBackupAt: new Date().toISOString() });
       ctx.notify('✓ Backup gerado. Guarde o arquivo no Drive ou no WhatsApp.');
       await ctx.reload();
-    } catch {
-      ctx.notify('Backup cancelado.', 'error');
+    } catch (e) {
+      // dismissing the share sheet is the user's choice, not a failure
+      if ((e as DOMException)?.name === 'AbortError') return;
+      ctx.notify('Não foi possível gerar o backup: tente de novo.', 'error');
     }
   };
 

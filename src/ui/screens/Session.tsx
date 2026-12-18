@@ -125,7 +125,12 @@ export function Session({ repo, session: initial, workout, history, onFinish, on
     const n = session.sets.length;
     const lost = n === 1 ? 'A série anotada será apagada.' : n > 1 ? `As ${n} séries anotadas serão apagadas.` : session.cardio ? 'O cardio anotado será apagado.' : '';
     if (lost && !window.confirm(`Cancelar este treino? ${lost}`)) return;
-    await repo.deleteSession(session.id);
+    try {
+      await repo.deleteSession(session.id);
+    } catch {
+      notify?.('Não foi possível cancelar: tente de novo.', 'error');
+      return;
+    }
     onDiscard?.();
   };
 
@@ -229,6 +234,7 @@ export function Session({ repo, session: initial, workout, history, onFinish, on
                     defaultReps={sug.targetReps ?? ex.repMin}
                     logged={lg}
                     confirmText={confirmText(exIndex, i, pos)}
+                    pair={!!pos}
                     onConfirm={(v) => confirmSet(exIndex, i, v)}
                   />
                 );
@@ -281,7 +287,7 @@ export function Session({ repo, session: initial, workout, history, onFinish, on
           <div key={g[0].ex.id} class="biset" role="group" aria-label={`Bi-set: ${g[0].ex.name} + ${g[1].ex.name}`}>
             <div class="biset-head">
               <span class="biset-tag">BI-SET</span>
-              <span>Alterne: 1 série de cada, sem descanso entre elas. Descanse depois do par.</span>
+              <span>Alterne 1 série de cada, sem descanso. Descanse depois do par.</span>
             </div>
             {card(g[0].ex, g[0].i, 1)}
             <div class="biset-link" aria-hidden="true">⇅ sem descanso</div>

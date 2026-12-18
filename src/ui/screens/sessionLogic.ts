@@ -1,12 +1,8 @@
-import type { WorkoutTemplate } from '../../domain/types';
+export { restAfter } from '../../domain/workoutTime';
 
-/** Seconds of rest after set `setIndex` of exercise `exIndex`. 0 inside a bi-set. */
-export function restAfter(workout: WorkoutTemplate, exIndex: number, setIndex: number): number {
-  const ex = workout.exercises[exIndex];
-  const partner = workout.exercises[exIndex + 1];
-  if (ex.pairWithNext && partner && partner.sets > setIndex) return 0;
-  return ex.restSec;
-}
+/** "PUSH" → "Push"; names the user typed in their own case stay as they are. */
+export const prettyName = (name: string) =>
+  name === name.toUpperCase() ? name.charAt(0) + name.slice(1).toLowerCase() : name;
 
 /** Text for a weight in an input: 42.5 → "42,5". */
 export const toInput = (n: number | null | undefined) => (n === null || n === undefined ? '' : String(n).replace('.', ','));
