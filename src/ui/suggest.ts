@@ -26,13 +26,14 @@ export async function supersedePending(repo: Repo): Promise<void> {
 }
 
 /**
- * Proposes a structural change if none is pending. A proposal identical to one
+ * Proposes a structural change if none is pending; returns the pending one, the new one, or null. A proposal identical to one
  * the user turned down in the last 4 weeks is not repeated.
  */
 export async function refreshSuggestion(repo: Repo, now = new Date()): Promise<Suggestion | null> {
   const d = await repo.load();
   await discardStale(repo, d);
-  if (d.suggestions.some((s) => s.status === 'pending')) return null;
+  const pending = d.suggestions.find((s) => s.status === 'pending');
+  if (pending) return pending;
   const readings = bodyReadings(d.measurements, d.checkins, d.profile.cutActive, d.profile.vRatioTarget);
   const s = proposeSuggestion(d.workouts, d.profile.shapeGoal, readings, now.toISOString(), trainDaysInRow(d.profile));
   if (!s) return null;
