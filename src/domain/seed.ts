@@ -106,8 +106,10 @@ export const DEFAULT_PROFILE: Profile = {
 };
 
 export const trainingTips = (daysInRow: number): string[] => [
-  'Se no Treino C (perna) não conseguir fazer o cardio, troque para outro dia e ajuste a distância que não foi feita.',
+  'Se no treino de perna não conseguir fazer o cardio, troque para outro dia e ajuste a distância que não foi feita.',
   'A ideia é fazer 21 km de cardio por semana.',
-  `Treine ${daysInRow} ${daysInRow === 1 ? 'dia' : 'dias'} seguidos, descanse 1 e retorne de onde parou.`,
+  daysInRow >= 7
+    ? 'Treine todos os dias, sem folga fixa: descanse quando o corpo pedir e retorne de onde parou.'
+    : `Treine ${daysInRow} ${daysInRow === 1 ? 'dia' : 'dias'} seguidos, descanse 1 e retorne de onde parou.`,
 ];
 export const TRAINING_TIPS: string[] = trainingTips(3);

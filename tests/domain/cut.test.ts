@@ -1,4 +1,5 @@
-import { initialCutPlan, currentCutPlan, recalibrate, avgLiftingKcalPerDay, type CutInputs } from '../../src/domain/cut';
+import { initialCutPlan, currentCutPlan, recalibrate, avgLiftingKcalPerDay, maintenanceKcal, type CutInputs } from '../../src/domain/cut';
+import { bmrMifflin } from '../../src/domain/energy';
 import { DEFAULT_PROFILE } from '../../src/domain/seed';
 import type { WeeklyCheckin } from '../../src/domain/types';
 import { mkSession } from '../helpers';
@@ -117,4 +118,11 @@ test('lifting average default scales with days in row', () => {
   expect(avgLiftingKcalPerDay([], '2026-12-17', 88, 7)).toBe(440);
   expect(avgLiftingKcalPerDay([], '2026-12-17', 88, 1)).toBe(220);
   expect(avgLiftingKcalPerDay([], '2026-12-17', 88, 3)).toBe(330);
+});
+
+test('maintenanceKcal for the v1 example (88 kg, 30 y, 175 cm, M, no history) = round(BMR x 1.2 + default lifting)', () => {
+  const i = inputs({ profile: { ...profile, cutActive: false } });
+  const expected = Math.round(bmrMifflin({ sex: 'M', age: 30, heightCm: 175, weightKg: 88 }) * 1.2 + avgLiftingKcalPerDay([], '2026-12-17', 88, 3));
+  expect(maintenanceKcal(i)).toBe(expected);
+  expect(Number.isInteger(maintenanceKcal(i))).toBe(true);
 });

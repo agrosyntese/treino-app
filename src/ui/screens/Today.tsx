@@ -1,15 +1,19 @@
 import { useEffect, useState } from 'preact/hooks';
 import { cardioForToday } from '../../domain/cardioPlan';
-import { formatNumber } from '../../domain/numbers';
-import { nextWorkout } from '../../domain/rotation';
+import { currentCutPlan, maintenanceKcal } from '../../domain/cut';
+import { addDays } from '../../domain/dates';
+import { kmForKcal, sessionKcal, sessionMinutes } from '../../domain/energy';
+import { formatNumber, kcalRange } from '../../domain/numbers';
+import { nextWorkout, planTrainingDays } from '../../domain/rotation';
 import { trainingTips } from '../../domain/seed';
 import type { Session as SessionT, WorkoutId, WorkoutTemplate } from '../../domain/types';
 import { sessionLabel, sessionLetter, trainDaysInRow, workoutLetter } from '../../domain/workouts';
+import { sessionTonnage } from '../../domain/volume';
 import { workoutMinutes } from '../../domain/workoutTime';
 import { SessionSummary } from '../components/SessionSummary';
 import { SuggestionCard } from '../components/SuggestionCard';
 import { latestWeight, newId, type Ctx } from '../ctx';
-import { FALLBACK_WEIGHT, weeklyCardioTargetKcal } from '../cutView';
+import { cutInputs, FALLBACK_WEIGHT, weeklyCardioTargetKcal } from '../cutView';
 import { Session } from './Session';
 import { ProfileForm } from './Settings';
 import { prettyName } from './sessionLogic';
@@ -22,6 +26,27 @@ const longDate = (iso: string) => {
   const s = new Date(`${iso}T12:00:00`).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
+
+const shortDow = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
+const shortDate = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }).replace('.', '');
+const kmText = (km: number) => formatNumber(km, Number.isInteger(km) ? 0 : 1);
+
+interface SeqDay { date: string; text: string; today: boolean; }
+/** The next 4 days (today included): the workout letter, "✓" when it is done, or "folga". */
+function sequenceDays(sessions: SessionT[], today: string, workouts: WorkoutTemplate[], daysInRow: number): SeqDay[] {
+  const train = new Set(planTrainingDays(sessions, today, addDays(today, 3), daysInRow));
+  const doneToday = sessions.find((s) => s.endedAt && s.date === today);
+  const nextId = nextWorkout(sessions, today, workouts, daysInRow).workoutId;
+  let at = Math.max(0, workouts.findIndex((w) => w.id === nextId));
+  return [0, 1, 2, 3].map((n) => {
+    const date = addDays(today, n);
+    if (n === 0 && doneToday) return { date, text: `${sessionLetter(doneToday, workouts)} ✓`, today: true };
+    if (!train.has(date)) return { date, text: 'folga', today: n === 0 };
+    const text = workoutLetter(workouts, workouts[at % workouts.length].id) ?? '';
+    at++;
+    return { date, text, today: n === 0 };
+  });
+}
 
 export function Today({ ctx }: { ctx: Ctx }) {
   const { data, repo } = ctx;
@@ -88,6 +113,9 @@ export function Today({ ctx }: { ctx: Ctx }) {
   const chosen = data.workouts.find((w) => w.id === pick) ?? data.workouts.find((w) => w.id === next.workoutId) ?? data.workouts[0];
   const chosenLetter = workoutLetter(data.workouts, chosen.id) ?? chosen.id;
   const doneToday = history.filter((s) => s.date === today);
+  const plannerInputs = cutInputs(data, today);
+  const weekCardio = cardioForToday(data.sessions, cardioTarget, today, plannerInputs.weightKg, daysInRow);
+  const lastDone = [...history].sort((a, b) => (a.date + a.startedAt).localeCompare(b.date + b.startedAt)).pop();
 
   const start = async () => {
     const s: SessionT = {
@@ -152,6 +180,44 @@ export function Today({ ctx }: { ctx: Ctx }) {
             </div>
           </>
         )
+      )}
+      <section class="card" data-testid="sequence">
+        <h3>{daysInRow >= 7 ? 'Sequência · todos os dias, sem folga' : `Sequência · ${daysInRow} ${daysInRow === 1 ? 'dia seguido' : 'dias seguidos'}, 1 de folga`}</h3>
+        <div class="seq">
+          {sequenceDays(data.sessions, today, data.workouts, daysInRow).map((d) => (
+            <div key={d.date} data-testid="seq-day" class={d.today ? 'seq-day today' : 'seq-day'}>
+              <span class="muted">{d.today ? 'hoje' : shortDow(d.date)}</span>
+              <strong>{d.text}</strong>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section class="card" data-testid="eat-today">
+        <h3>Comer hoje</h3>
+        {data.profile.cutActive ? (
+          <>
+            <p class="eat"><strong class="big-sm">{formatNumber(data.profile.intakeTargetKcal ?? currentCutPlan(plannerInputs).intakeTargetKcal)}</strong> <span>kcal · secagem</span></p>
+            <p class="muted">Meta por dia, já com o déficit da secagem. Só muda na próxima pesagem semanal.</p>
+          </>
+        ) : (
+          <>
+            <p class="eat"><strong class="big-sm">{`~${formatNumber(maintenanceKcal(plannerInputs))}`}</strong> <span>kcal para manter o peso</span></p>
+            <p class="muted">Estimativa do que você gasta por dia, sem contar o cardio. Para secar, ative a secagem em Corpo.</p>
+          </>
+        )}
+      </section>
+      <section class="card" data-testid="cardio-week">
+        <h3>Cardio semana</h3>
+        <p class="big-sm">{`${kmText(kmForKcal('corrida', weekCardio.doneKcal, plannerInputs.weightKg))} de ${kmText(kmForKcal('corrida', cardioTarget, plannerInputs.weightKg))} km`}</p>
+        <div class="bar"><div style={{ width: `${Math.min(100, cardioTarget > 0 ? Math.round((weekCardio.doneKcal / cardioTarget) * 100) : 0)}%` }} /></div>
+        <p class="muted">{weekCardio.met ? 'Meta da semana batida ✓' : `Em km de corrida. Faltam ${kmText(kmForKcal('corrida', weekCardio.remainingKcal, plannerInputs.weightKg))} km.`}</p>
+      </section>
+      {lastDone && (
+        <section class="card" data-testid="last-workout">
+          <h3>Último treino</h3>
+          <p>{`${sessionLabel(lastDone, data.workouts)} · ${shortDate(lastDone.date)}`}</p>
+          <p class="muted">{`${Math.round(sessionMinutes(lastDone))} min · ${formatNumber(sessionTonnage(lastDone))} kg · ${kcalRange(sessionKcal(lastDone, weight).total).map((n) => formatNumber(n)).join('–')} kcal`}</p>
+        </section>
       )}
       <section class="card">
         <h3>Notas</h3>

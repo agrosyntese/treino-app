@@ -99,6 +99,11 @@ export function initialCutPlan(i: CutInputs): CutPlan {
   return buildPlan(i, food, cardio);
 }
 
+/** Daily kcal that keeps the weight (spending without cardio): the number shown on Treino when no cut is on. */
+export function maintenanceKcal(i: CutInputs): number {
+  return Math.round(initialCutPlan(i).baseSpendExCardio);
+}
+
 /** Plan for a cut already in progress: keeps the stored food deficit and cardio target. */
 export function currentCutPlan(i: CutInputs): CutPlan {
   const { cardioWeeklyKcalTarget: cardio, foodDeficitKcal } = i.profile;
