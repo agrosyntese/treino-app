@@ -13,13 +13,14 @@ import { mkSession, mkSets } from '../helpers';
 
 let k = 0;
 /** seed workouts; `calf` sets the calf raise (c6) so the panturrilha row is light with room to receive */
-async function seeded(opts: { calf?: number; daysInRow?: number } = {}) {
+async function seeded(opts: { calf?: number; daysInRow?: number; sets?: Record<string, number> } = {}) {
   const name = `analysis-ui-${k++}`;
   const repo = await openRepo(name);
   const d = await repo.load();
   await repo.setMeta({ onboarded: true, lastBackupAt: '2026-12-16T10:00:00.000Z' });
   const ws = structuredClone(SEED_WORKOUTS);
   if (opts.calf) ws.flatMap((w) => w.exercises).find((e) => e.id === 'c6')!.sets = opts.calf;
+  for (const [id, n] of Object.entries(opts.sets ?? {})) ws.flatMap((w) => w.exercises).find((e) => e.id === id)!.sets = n;
   await repo.saveWorkouts(ws);
   if (opts.daysInRow) await repo.saveProfile({ ...d.profile, trainDaysInRow: opts.daysInRow });
   return { name, repo, ws };
@@ -95,4 +96,14 @@ test('history still lists sessions with Apagar', async () => {
   vi.spyOn(window, 'confirm').mockReturnValue(true);
   fireEvent.click(screen.getByRole('button', { name: 'Apagar treino A de 15/12' }));
   await waitFor(() => expect(screen.queryAllByTestId('session-row')).toHaveLength(0));
+});
+
+test('a balance warning has its own Sugerir ajuste button and the card appears under it', async () => {
+  const { name, repo } = await seeded({ sets: { b3: 2 } }); // costas 57% of peito
+  await openAnalysis(name);
+  const warning = (await screen.findByText(/Costas recebe 57% do trabalho de peito/)).closest('.an-row') as HTMLElement;
+  fireEvent.click(within(warning).getByRole('button', { name: 'Sugerir ajuste de equilíbrio costas' }));
+  expect(await within(warning).findByRole('button', { name: 'Aplicar' })).toBeTruthy();
+  expect((await repo.load()).suggestions.filter((s) => s.status === 'pending')).toHaveLength(1);
+  expect(screen.queryByRole('button', { name: 'Sugerir ajuste costas' })).toBeNull(); // costas is adequado, so only the balance button exists
 });

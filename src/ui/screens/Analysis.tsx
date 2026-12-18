@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import {
   BALANCE_MIN_RATIO, LONG_WORKOUT_MIN, VERDICT_GROUPS, analysisSummary, balance, doneWeeklySets, loadTrends, verdict,
 } from '../../domain/analysis';
@@ -9,7 +9,7 @@ import { weeklySetsPerGroup } from '../../domain/volume';
 import { workoutMinutes } from '../../domain/workoutTime';
 import { trainDaysInRow, workoutLetter } from '../../domain/workouts';
 import { SuggestionCard } from '../components/SuggestionCard';
-import { guarded, type Ctx } from '../ctx';
+import { SAVE_ERROR, type Ctx } from '../ctx';
 import { discardStale } from '../suggest';
 import { History } from './History';
 
@@ -34,7 +34,19 @@ export function Analysis({ ctx }: { ctx: Ctx }) {
   const summary = analysisSummary({ weekly, minutes, stalled, cutActive });
   const warnings = balance(weekly);
 
+  const busy = useRef(false);
   const ask = async (key: string, focus: AdjustFocus) => {
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      await askOnce(key, focus);
+    } catch {
+      ctx.notify(SAVE_ERROR, 'error');
+    } finally {
+      busy.current = false;
+    }
+  };
+  const askOnce = async (key: string, focus: AdjustFocus) => {
     setShown(null);
     const d = await ctx.repo.load();
     await discardStale(ctx.repo, d);
@@ -45,7 +57,7 @@ export function Analysis({ ctx }: { ctx: Ctx }) {
         setShown({ key, reason: r.reason });
         return;
       }
-      if (!(await guarded(ctx, () => ctx.repo.upsertSuggestion(r.suggestion!)))) return;
+      await ctx.repo.upsertSuggestion(r.suggestion);
     }
     await ctx.reload();
     setShown({ key });
@@ -113,7 +125,7 @@ export function Analysis({ ctx }: { ctx: Ctx }) {
           return (
             <div key={key} class="an-row">
               <p>{`${capitalize(LABEL[b.weak])} recebe ${b.pct}% do trabalho de ${LABEL[b.strong]} (mínimo ${Math.round(BALANCE_MIN_RATIO * 100)}%).`}</p>
-              <button type="button" class="mini" onClick={() => ask(key, { kind: 'balance', weak: b.weak, strong: b.strong })}>{`Sugerir ajuste ${LABEL[b.weak]}`}</button>
+              <button type="button" class="mini" aria-label={`Sugerir ajuste de equilíbrio ${LABEL[b.weak]}`} onClick={() => ask(key, { kind: 'balance', weak: b.weak, strong: b.strong })}>Sugerir ajuste</button>
               {inline(key)}
             </div>
           );
