@@ -29,6 +29,7 @@ test('cut active shows the frozen intake', async () => {
   const panel = within(await screen.findByTestId('eat-today'));
   expect(panel.getByText('2.100')).toBeTruthy();
   expect(panel.getByText('kcal · secagem')).toBeTruthy();
+  expect(panel.getByText('Quanto comer por dia para perder peso. Já conta o treino de musculação; o cardio é gasto extra, além disso. Só muda na próxima pesagem semanal.')).toBeTruthy();
 });
 
 test('no cut shows the maintenance estimate', async () => {
@@ -38,6 +39,7 @@ test('no cut shows the maintenance estimate', async () => {
   const panel = within(await screen.findByTestId('eat-today'));
   expect(panel.getByText(`~${formatNumber(kcal)}`)).toBeTruthy();
   expect(panel.getByText('kcal para manter o peso')).toBeTruthy();
+  expect(panel.getByText('Já conta o treino de musculação; o cardio é extra, e se você fizer, perde um pouco de peso. Para secar, use a aba Secagem.')).toBeTruthy();
 });
 
 test('sequence with A done today and 3 days in a row', async () => {
@@ -76,6 +78,7 @@ test('cardio panel shows done and target km', async () => {
   render(<App dbName={name} today="2026-12-17" />);
   const panel = within(await screen.findByTestId('cardio-week'));
   expect(panel.getByText('5 de 21 km')).toBeTruthy();
+  expect(panel.getByText(/Outros cardios entram convertidos em km de corrida\. Faltam 16 km\./)).toBeTruthy();
 });
 
 test('last workout panel shows label, duration, volume and kcal range', async () => {
@@ -84,7 +87,7 @@ test('last workout panel shows label, duration, volume and kcal range', async ()
   render(<App dbName={name} today="2026-12-17" />);
   const panel = within(await screen.findByTestId('last-workout'));
   expect(panel.getByText(/^B · Pull · /)).toBeTruthy();
-  expect(panel.getByText(/kcal$/)).toBeTruthy();
+  expect(panel.getByText(/ · gasto estimado no treino: [\d.]+–[\d.]+ kcal$/)).toBeTruthy();
 });
 
 test('no last workout panel before the first session', async () => {
@@ -98,6 +101,7 @@ test('tips do not suggest a rest day when training every day, nor name a fixed w
   const seven = trainingTips(7).join(' ');
   expect(seven).not.toMatch(/descanse 1/);
   expect(seven).toMatch(/todos os dias/);
+  expect(trainingTips(3).join(' ')).not.toMatch(/21 km/);
   expect(trainingTips(3).join(' ')).not.toMatch(/Treino C/);
   expect(trainingTips(3)[2]).toBe('Treine 3 dias seguidos, descanse 1 e retorne de onde parou.');
 });

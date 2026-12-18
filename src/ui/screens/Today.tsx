@@ -197,12 +197,12 @@ export function Today({ ctx }: { ctx: Ctx }) {
         {data.profile.cutActive ? (
           <>
             <p class="eat"><strong class="big-sm">{formatNumber(data.profile.intakeTargetKcal ?? currentCutPlan(plannerInputs).intakeTargetKcal)}</strong> <span>kcal · secagem</span></p>
-            <p class="muted">Meta por dia, já com o déficit da secagem. Só muda na próxima pesagem semanal.</p>
+            <p class="muted">Quanto comer por dia para perder peso. Já conta o treino de musculação; o cardio é gasto extra, além disso. Só muda na próxima pesagem semanal.</p>
           </>
         ) : (
           <>
             <p class="eat"><strong class="big-sm">{`~${formatNumber(maintenanceKcal(plannerInputs))}`}</strong> <span>kcal para manter o peso</span></p>
-            <p class="muted">Estimativa do que você gasta por dia, sem contar o cardio. Para secar, ative a secagem em Corpo.</p>
+            <p class="muted">Já conta o treino de musculação; o cardio é extra, e se você fizer, perde um pouco de peso. Para secar, use a aba Secagem.</p>
           </>
         )}
       </section>
@@ -210,13 +210,13 @@ export function Today({ ctx }: { ctx: Ctx }) {
         <h3>Cardio semana</h3>
         <p class="big-sm">{`${kmText(kmForKcal('corrida', weekCardio.doneKcal, plannerInputs.weightKg))} de ${kmText(kmForKcal('corrida', cardioTarget, plannerInputs.weightKg))} km`}</p>
         <div class="bar"><div style={{ width: `${Math.min(100, cardioTarget > 0 ? Math.round((weekCardio.doneKcal / cardioTarget) * 100) : 0)}%` }} /></div>
-        <p class="muted">{weekCardio.met ? 'Meta da semana batida ✓' : `Em km de corrida. Faltam ${kmText(kmForKcal('corrida', weekCardio.remainingKcal, plannerInputs.weightKg))} km.`}</p>
+        <p class="muted">{weekCardio.doneKcal >= cardioTarget ? 'Meta da semana batida ✓' : `Outros cardios entram convertidos em km de corrida. Faltam ${kmText(kmForKcal('corrida', cardioTarget - weekCardio.doneKcal, plannerInputs.weightKg))} km.`}</p>
       </section>
       {lastDone && (
         <section class="card" data-testid="last-workout">
           <h3>Último treino</h3>
           <p>{`${sessionLabel(lastDone, data.workouts)} · ${shortDate(lastDone.date)}`}</p>
-          <p class="muted">{`${Math.round(sessionMinutes(lastDone))} min · ${formatNumber(sessionTonnage(lastDone))} kg · ${kcalRange(sessionKcal(lastDone, weight).total).map((n) => formatNumber(n)).join('–')} kcal`}</p>
+          <p class="muted">{`${Math.round(sessionMinutes(lastDone))} min · ${formatNumber(sessionTonnage(lastDone))} kg · gasto estimado no treino: ${kcalRange(sessionKcal(lastDone, weight).total).map((n) => formatNumber(n)).join('–')} kcal`}</p>
         </section>
       )}
       <section class="card">
