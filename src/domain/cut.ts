@@ -1,7 +1,9 @@
 import { addDays } from './dates';
 import { bmrMifflin, cardioKcal, liftingKcal, sessionKcal } from './energy';
 import { formatNumber } from './numbers';
+import { trainingDaysPerWeek } from './rotation';
 import type { Profile, Session, WeeklyCheckin } from './types';
+import { trainDaysInRow } from './workouts';
 import { weeklyLossRate } from './weightTrend';
 
 export const KCAL_PER_KG = 7700;
@@ -12,7 +14,6 @@ const FOOD_STEP = 150;
 const LOSS_MIN_PCT = 0.005;
 const LOSS_MAX_PCT = 0.01;
 const LOSS_TARGET_PCT = 0.0075;
-const SESSIONS_PER_DAY = 0.75; // 3 on, 1 off
 
 export interface CutInputs { profile: Profile; weightKg: number; sessions: Session[]; checkins: WeeklyCheckin[]; today: string; }
 export interface CutPlan {
@@ -39,11 +40,11 @@ function last14(sessions: Session[], today: string): Session[] {
   return sessions.filter((s) => s.endedAt && s.date >= from && s.date < today);
 }
 
-export function avgLiftingKcalPerDay(sessions: Session[], today: string, weightKg: number): number {
+export function avgLiftingKcalPerDay(sessions: Session[], today: string, weightKg: number, daysInRow = 3): number {
   const recent = last14(sessions, today);
   const first = sessions.filter((s) => s.endedAt).map((s) => s.date).sort()[0];
   // keep the default until there are 14 full days of history, so one workout doesn't swing the target
-  if (recent.length === 0 || !first || first > addDays(today, -14)) return SESSIONS_PER_DAY * liftingKcal(weightKg, 60);
+  if (recent.length === 0 || !first || first > addDays(today, -14)) return (trainingDaysPerWeek(daysInRow) / 7) * liftingKcal(weightKg, 60);
   return Math.round(recent.reduce((n, s) => n + sessionKcal(s, weightKg).lifting, 0) / 14);
 }
 
@@ -64,7 +65,7 @@ function base(i: CutInputs): { bmr: number; baseSpendExCardio: number; source: C
     const measured = avgIntake + (rate * KCAL_PER_KG) / 7 - avgCardioKcalPerDay(i.sessions, i.today, i.weightKg);
     return { bmr, baseSpendExCardio: Math.round(measured), source: 'measured' };
   }
-  return { bmr, baseSpendExCardio: bmr * 1.2 + avgLiftingKcalPerDay(i.sessions, i.today, i.weightKg), source: 'formula' };
+  return { bmr, baseSpendExCardio: bmr * 1.2 + avgLiftingKcalPerDay(i.sessions, i.today, i.weightKg, trainDaysInRow(i.profile)), source: 'formula' };
 }
 
 function buildPlan(i: CutInputs, foodDeficitKcal: number, storedCardioKcal: number): CutPlan {

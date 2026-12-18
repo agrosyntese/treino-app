@@ -4,7 +4,7 @@ import { formatNumber } from '../../domain/numbers';
 import { nextWorkout } from '../../domain/rotation';
 import { TRAINING_TIPS } from '../../domain/seed';
 import type { Session as SessionT, WorkoutId, WorkoutTemplate } from '../../domain/types';
-import { workoutLetter } from '../../domain/workouts';
+import { trainDaysInRow, workoutLetter } from '../../domain/workouts';
 import { workoutMinutes } from '../../domain/workoutTime';
 import { SessionSummary } from '../components/SessionSummary';
 import { SuggestionCard } from '../components/SuggestionCard';
@@ -46,7 +46,7 @@ export function Today({ ctx }: { ctx: Ctx }) {
   if (open) {
     const workout = data.workouts.find((w) => w.id === open.workoutId)!;
     const others = data.sessions.filter((s) => s.id !== open.id);
-    const cardio = cardioForToday(others, cardioTarget, open.date, weight);
+    const cardio = cardioForToday(others, cardioTarget, open.date, weight, trainDaysInRow(data.profile));
     return (
       <Session
         repo={repo}
@@ -80,7 +80,7 @@ export function Today({ ctx }: { ctx: Ctx }) {
     );
   }
 
-  const next = nextWorkout(data.sessions, today);
+  const next = nextWorkout(data.sessions, today, data.workouts, trainDaysInRow(data.profile));
   const chosen = data.workouts.find((w) => w.id === (pick ?? next.workoutId))!;
   const doneToday = history.filter((s) => s.date === today);
 
@@ -114,7 +114,7 @@ export function Today({ ctx }: { ctx: Ctx }) {
           weightKg={weight}
           workouts={data.workouts}
           extra={(() => {
-            const w = cardioForToday(data.sessions, cardioTarget, today, weight);
+            const w = cardioForToday(data.sessions, cardioTarget, today, weight, trainDaysInRow(data.profile));
             return <p class="muted">Cardio da semana: {formatNumber(w.doneKcal)} de {formatNumber(cardioTarget)} kcal{w.met ? ' ✓' : ''}.</p>;
           })()}
         />

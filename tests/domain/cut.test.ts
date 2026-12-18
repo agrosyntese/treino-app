@@ -112,3 +112,9 @@ describe('recalibrate', () => {
     expect(r.plan.baseSpendExCardio).toBe(2750); // 2200 + 0.5 × 1100 − 0 cardio/day
   });
 });
+
+test('lifting average default scales with days in row', () => {
+  expect(avgLiftingKcalPerDay([], '2026-12-17', 88, 7)).toBe(440);
+  expect(avgLiftingKcalPerDay([], '2026-12-17', 88, 1)).toBe(220);
+  expect(avgLiftingKcalPerDay([], '2026-12-17', 88, 3)).toBe(330);
+});

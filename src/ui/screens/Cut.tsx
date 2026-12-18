@@ -4,6 +4,7 @@ import { currentCutPlan, initialCutPlan, recalibrate } from '../../domain/cut';
 import { weekStart } from '../../domain/dates';
 import { kmForKcal } from '../../domain/energy';
 import { formatNumber, parseDecimal } from '../../domain/numbers';
+import { trainDaysInRow } from '../../domain/workouts';
 import { LineChart } from '../components/LineChart';
 import { SaveButton } from '../components/SaveButton';
 import { guarded, type Ctx } from '../ctx';
@@ -99,7 +100,7 @@ export function Cut({ ctx }: { ctx: Ctx }) {
 
   function CutDashboard({ ctx }: { ctx: Ctx }) {
     const plan = currentCutPlan(inputs);
-    const week = cardioForToday(ctx.data.sessions, plan.cardioWeeklyKcal, today, inputs.weightKg);
+    const week = cardioForToday(ctx.data.sessions, plan.cardioWeeklyKcal, today, inputs.weightKg, trainDaysInRow(inputs.profile));
     const pct = Math.min(100, Math.round((week.doneKcal / Math.max(1, plan.cardioWeeklyKcal)) * 100));
     return (
       <>

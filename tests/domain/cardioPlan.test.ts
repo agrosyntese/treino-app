@@ -1,4 +1,5 @@
 import { cardioForToday } from '../../src/domain/cardioPlan';
+import { kmForKcal } from '../../src/domain/energy';
 import { mkSession } from '../helpers';
 
 const withCardio = (w: 'A' | 'B' | 'C', date: string, km: number) => mkSession(w, date, { bodyWeightKg: 88, cardio: { type: 'corrida', km } });
@@ -43,4 +44,19 @@ test('if today is already trained, planning starts tomorrow; no days left → re
   expect(r.remainingKcal).toBe(1672);
   expect(r.kmByType.corrida).toBe(6);
   expect(r.capped).toBe(true);
+});
+
+test('cardio cap with daysInRow 7 is 1.5 × target / 7', () => {
+  const s = [withCardio('A', '2026-12-14', 10), withCardio('B', '2026-12-15', 0.1)];
+  const r = cardioForToday(s, 1848, '2026-12-20', 88, 7);
+  expect(r.capped).toBe(true);
+  expect(r.kmByType.corrida).toBe(kmForKcal('corrida', 396, 88));
+});
+test('daysInRow 1 and 7 give finite results', () => {
+  for (const d of [1, 7]) {
+    const r = cardioForToday([], 1848, '2026-12-14', 88, d);
+    expect(Number.isFinite(r.kmByType.corrida)).toBe(true);
+    expect(r.sessionsLeft).toBeGreaterThan(0);
+  }
+  expect(cardioForToday([], 1848, '2026-12-14', 88, 7).sessionsLeft).toBe(7);
 });
