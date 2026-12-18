@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { weekStart } from '../../domain/dates';
-import { GOAL_LABEL, LABEL, missingFocus } from '../../domain/suggestions';
+import { GOAL_LABEL, missingFocus, missingFocusText } from '../../domain/suggestions';
 import { parseDecimal } from '../../domain/numbers';
 import type { Profile, ShapeGoal } from '../../domain/types';
 import { SuggestionCard } from '../components/SuggestionCard';
@@ -94,7 +94,7 @@ export function GoalPicker({ ctx }: { ctx: Ctx }) {
       {pending.map((x) => <SuggestionCard key={x.id} ctx={ctx} s={x} />)}
       {missing.map((m) => (
         <p key={m.group} class="hint">
-          {`Nenhum exercício com ${LABEL[m.group]} como foco nos seus treinos. Para crescer isso, adicione um em Meus treinos (ex.: ${m.example}).`}
+          {missingFocusText(m.group, m.example)}
         </p>
       ))}
     </section>

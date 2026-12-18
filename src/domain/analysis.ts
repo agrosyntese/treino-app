@@ -10,10 +10,10 @@ export const VERDICT_GROUPS: MuscleGroup[] = [
   'peito', 'costas', 'ombro_lateral', 'ombro_posterior', 'biceps', 'triceps', 'quadriceps', 'posteriores', 'gluteos', 'panturrilha',
 ];
 
-const LIGHT_BELOW = 10;
-const HEAVY_ABOVE = 20;
+export const LIGHT_BELOW = 10;
+export const HEAVY_ABOVE = 20;
 const LONG_WORKOUT_MIN = 75;
-const BALANCE_MIN_RATIO = 0.7;
+export const BALANCE_MIN_RATIO = 0.7;
 
 export function verdict(weeklySets: number): Verdict {
   if (weeklySets < LIGHT_BELOW) return 'leve';
